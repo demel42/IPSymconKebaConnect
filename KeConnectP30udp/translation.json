@@ -9,13 +9,11 @@
 			"Adjust variableprofile 'KebaConnect.MaxCurrent'":
 				"Variablenprofil 'KebaConnect.MaxCurrent' anpassen",
 			"The variable \"{$field}\" is now a float":
-				"Die Variable \"{$field}\" ist jetzt ein Fliesskommazahl",
+				"Die Variable \"{$field}\" ist jetzt eine Fließkommazahl",
 			"Adjust the new variable \"{$field}\"":
 				"Passen Sie die neue Variable \"{$field}\" an",
-			"phase switching is only supported by series C and X": 
-				"Phasenumschaltung wird nur von den Serien C und X unterstützt",
-			"phase switching is only supported from version 3.10.51":
-				"Phasenumschaltung wird erst ab Version 3.10.51 unterstützt",
+			"Max charging current": "Maximaler Ladestrom",
+			"Mains connection": "Netzanschluss",
 			"Adjust variableprofiles 'KebaConnect.MaxCurrent' and 'KebaConnect.EnergyLimit'":
 				"Variablenprofile 'KebaConnect.MaxCurrent' und 'KebaConnect.EnergyLimit' anpassen",
 			"Adjust variableprofile 'KebaConnect.MainsPhases'":
@@ -48,9 +46,9 @@
 			"available variables": "verfügbare Variablen",
 			"Charging history": "Lade-Historie",
 			"save charging history entries": "Lade-Historie speichern",
-			"maximun age of history entries": "maxinales Alter von Lade-Einträgen",
+			"maximum age of history entries": "maximales Alter von Lade-Einträgen",
 			"days": "Tage",
-			"show table of charging history": "Status der Lade-Historie anzeigen",
+			"show table of charging history": "Tabelle der Lade-Historie anzeigen",
 			"save power consumption per RFID": "Speichern des Stromverbrauchs pro RFID",
 			" ... by activating this switch, additional variables are created on demand and logged as counters":
 				" ... durch die Aktivierung dieses Schalters werden bei Bedarf zusätzliche Variablen angelegt und als Zähler geloggt",
@@ -67,7 +65,7 @@
 
 			"__variables__": "",
 			"Active power": "Aktuelle Ladeleistung",
-			"Available surplus power": " Verfügbare Überschussleistung",
+			"Available surplus power": "Verfügbare Überschussleistung",
 			"Cable state": "Kabelstatus",
 			"Charging current phase 1": "Ladestrom der Phase 1",
 			"Charging current phase 2": "Ladestrom der Phase 2",

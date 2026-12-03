@@ -19,7 +19,6 @@
 		"       'value' => $value",
 		"   ];",
 		"}",
-		"$noticeBases = IPS_GetInstanceListByModuleID('{4CF21C1E-B0F8-5535-8B5D-01ADDDB5DFD7}');",
 		"return [",
 		"   [",
 		"       'type' => 'Select',",

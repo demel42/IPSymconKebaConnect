@@ -195,8 +195,8 @@ class KeConnectP30udp extends IPSModule
         $this->RegisterPropertyBoolean('phase_switching', false);
         $this->RegisterPropertyBoolean('with_surplus_control', false);
 
-        $this->RegisterPropertyInteger('standby_update_interval', '300');
-        $this->RegisterPropertyInteger('charging_update_interval', '1');
+        $this->RegisterPropertyInteger('standby_update_interval', 300);
+        $this->RegisterPropertyInteger('charging_update_interval', 1);
 
         $this->RegisterAttributeString('Product', '');
         $this->RegisterAttributeString('Firmware', '');
@@ -267,7 +267,7 @@ class KeConnectP30udp extends IPSModule
         $r = [];
 
         $old_val = $this->ReadPropertyString('use_fields');
-        $use_fields = json_decode($old_val, true);
+        $use_fields = $this->GetUseFields();
         $new_fields = [];
         foreach (self::$optionalVariables as $var) {
             $ident = $var['Ident'];
@@ -323,7 +323,7 @@ class KeConnectP30udp extends IPSModule
 
     private function CompleteModuleUpdate(array $oldInfo, array $newInfo)
     {
-        $use_fields = json_decode($this->ReadPropertyString('use_fields'), true);
+        $use_fields = $this->GetUseFields();
         $values = [];
         foreach (self::$optionalVariables as $var) {
             $ident = $var['Ident'];
@@ -425,7 +425,6 @@ class KeConnectP30udp extends IPSModule
 
         $vpos = 0;
         $this->MaintainVariable('OperationMode', $this->Translate('Operation mode'), VARIABLETYPE_INTEGER, 'KebaConnect.OperationMode', $vpos++, $with_surplus_control);
-        $with_surplus_control = $this->ReadPropertyBoolean('with_surplus_control');
         if ($with_surplus_control) {
             $this->MaintainAction('OperationMode', true);
         }
@@ -445,17 +444,13 @@ class KeConnectP30udp extends IPSModule
         $this->MaintainVariable('UnlockPlug', $this->Translate('Unlock plug'), VARIABLETYPE_BOOLEAN, 'KebaConnect.UnlockPlug', $vpos++, true);
         $this->MaintainAction('UnlockPlug', true);
 
-        if ($this->version2num($this->GetModuleVersion()) >= $this->version2num('1.9')) {
-            $this->MaintainVariable('MaxChargingCurrent', $this->Translate('Maximum current for charging'), VARIABLETYPE_FLOAT, 'KebaConnect.MaxCurrent', $vpos++, true);
-            $this->MaintainAction('MaxChargingCurrent', true);
-        }
+        $this->MaintainVariable('MaxChargingCurrent', $this->Translate('Maximum current for charging'), VARIABLETYPE_FLOAT, 'KebaConnect.MaxCurrent', $vpos++, true);
+        $this->MaintainAction('MaxChargingCurrent', true);
 
         $this->MaintainVariable('ChargingEnergyLimit', $this->Translate('Maximum energy for charging'), VARIABLETYPE_FLOAT, 'KebaConnect.EnergyLimit', $vpos++, true);
         $this->MaintainAction('ChargingEnergyLimit', true);
 
-        if ($this->version2num($this->GetModuleVersion()) >= $this->version2num('1.9')) {
-            $this->MaintainVariable('MaxSupportedCurrent', $this->Translate('Maximum supported current'), VARIABLETYPE_FLOAT, 'KebaConnect.MaxCurrent', $vpos++, true);
-        }
+        $this->MaintainVariable('MaxSupportedCurrent', $this->Translate('Maximum supported current'), VARIABLETYPE_FLOAT, 'KebaConnect.MaxCurrent', $vpos++, true);
 
         $this->MaintainVariable('MainsConnectionMode', $this->Translate('Mains connection phase switching'), VARIABLETYPE_INTEGER, 'KebaConnect.MainsPhases', $vpos++, $phase_switching);
         if ($phase_switching) {
@@ -470,7 +465,7 @@ class KeConnectP30udp extends IPSModule
         }
 
         $vpos = 40;
-        $use_fields = json_decode($this->ReadPropertyString('use_fields'), true);
+        $use_fields = $this->GetUseFields();
         foreach (self::$optionalVariables as $var) {
             $ident = $var['Ident'];
             $use = false;
@@ -482,7 +477,7 @@ class KeConnectP30udp extends IPSModule
             }
             $desc = $this->Translate($var['Desc']);
             $vartype = $var['VariableType'];
-            $varprof = isset($var['VariableProfile']) ? $var['VariableProfile'] : '';
+            $varprof = $var['VariableProfile'] ?? '';
             $this->MaintainVariable($ident, $desc, $vartype, $varprof, $vpos++, $use);
         }
 
@@ -520,9 +515,33 @@ class KeConnectP30udp extends IPSModule
         parent::MessageSink($TimeStamp, $SenderID, $Message, $Data);
 
         if ($Message == IPS_KERNELMESSAGE && $Data[0] == KR_READY) {
-            $this->SetStandbyUpdateInterval();
-            $this->SetChargingUpdateInterval();
+            if ($this->GetStatus() == IS_ACTIVE) {
+                $this->SetStandbyUpdateInterval();
+                $this->SetChargingUpdateInterval();
+            }
         }
+    }
+
+    private function GetUseFields()
+    {
+        $use_fields = @json_decode($this->ReadPropertyString('use_fields'), true);
+        if (is_array($use_fields) == false) {
+            $use_fields = [];
+        }
+        return $use_fields;
+    }
+
+    private function GetUseIdents()
+    {
+        $use_idents = self::$fixedVariables;
+        foreach ($this->GetUseFields() as $field) {
+            $ident = $this->GetArrayElem($field, 'ident', '');
+            $use = (bool) $this->GetArrayElem($field, 'use', false);
+            if ($use && $ident != false) {
+                $use_idents[] = $ident;
+            }
+        }
+        return $use_idents;
     }
 
     private function GetFormElements()
@@ -593,6 +612,7 @@ class KeConnectP30udp extends IPSModule
             'expanded' => false,
         ];
 
+        $values = [];
         foreach (self::$optionalVariables as $var) {
             $ident = $var['Ident'];
             $desc = $this->Translate($var['Desc']);
@@ -656,7 +676,7 @@ class KeConnectP30udp extends IPSModule
                     'minimum' => 0,
                     'suffix'  => 'days',
                     'name'    => 'history_age',
-                    'caption' => 'maximun age of history entries'
+                    'caption' => 'maximum age of history entries'
                 ],
                 [
                     'type'    => 'CheckBox',
@@ -824,13 +844,13 @@ class KeConnectP30udp extends IPSModule
                         [
                             'type'     => 'ValidationTextBox',
                             'validate' => '^([0-9A-Fa-f][0-9A-Fa-f]){1,8}$',
-                            'name'     => 'TAG',
+                            'name'     => 'DEAUTH_TAG',
                             'caption'  => 'RFID tag (max 16 chars)'
                         ],
                         [
                             'type'    => 'Button',
                             'caption' => 'Deauthorize session',
-                            'onClick' => $this->GetModulePrefix() . '_DeauthorizeSession($id, $TAG);'
+                            'onClick' => $this->GetModulePrefix() . '_DeauthorizeSession($id, $DEAUTH_TAG);'
                         ],
                     ],
                 ],
@@ -889,8 +909,17 @@ class KeConnectP30udp extends IPSModule
 
     public function ReceiveData($data)
     {
-        $jdata = json_decode($data, true);
+        $jdata = @json_decode($data, true);
         $this->SendDebug(__FUNCTION__, 'data=' . print_r($jdata, true), 0);
+        if (is_array($jdata) == false) {
+            $this->SendDebug(__FUNCTION__, 'invalid data', 0);
+            return;
+        }
+
+        if ($this->GetStatus() != IS_ACTIVE) {
+            $this->SendDebug(__FUNCTION__, 'instance is not active => ignore', 0);
+            return;
+        }
 
         if (isset($jdata['ClientIP'])) {
             $clientIP = $jdata['ClientIP'];
@@ -900,7 +929,7 @@ class KeConnectP30udp extends IPSModule
                 return;
             }
         }
-        $buffer = $jdata['Buffer'];
+        $buffer = (string) ($jdata['Buffer'] ?? '');
 
         if ($this->GetBuffer('PendingCmd') != '' && $this->IsCommandResponse($buffer)) {
             $this->SendDebug(__FUNCTION__, 'got command response', 0);
@@ -929,7 +958,8 @@ class KeConnectP30udp extends IPSModule
             return isset($jdata['ID']) && intval($jdata['ID']) == $report_id;
         }
 
-        return isset($jdata['ID']) == false;
+        // JSON without matching report-ID is a broadcast; responses to other commands are plain text
+        return false;
     }
 
     private function ExecuteCmdViaParent(string $cmd, string $host, int $port)
@@ -974,7 +1004,7 @@ class KeConnectP30udp extends IPSModule
         if ($ok) {
             $fp = @socket_create(AF_INET, SOCK_DGRAM, SOL_UDP);
             if ($fp == false) {
-                $this->SendDebug(__FUNCTION__, 'socket_create() failed, reason=' . socket_strerror(socket_last_error($fp)), 0);
+                $this->SendDebug(__FUNCTION__, 'socket_create() failed, reason=' . socket_strerror(socket_last_error()), 0);
                 $ok = false;
             }
         }
@@ -1019,29 +1049,33 @@ class KeConnectP30udp extends IPSModule
         $port = $this->ReadPropertyInteger('unicast_port');
         $broadcast_port = $this->ReadPropertyInteger('broadcast_port');
 
-        $cmdData = json_decode($this->ReadAttributeString('CmdData'), true);
-        $last_mts = (float) $this->GetArrayElem($cmdData, 'last_mts', 0);
-        $last_cmd = $this->GetArrayElem($cmdData, 'last_cmd', '');
-        $mts = microtime(true);
-        $ms = round(($mts - $last_mts) * 1000);
-
-        $wait_ms = 0;
-        if ($ms <= self::$t_UDP_pause) {
-            $wait_ms = self::$t_UDP_pause - $ms + 1;
-        }
-        if ($last_cmd == $cmd) {
-            $wait_ms = self::$t_COM_pause;
-        } elseif ($last_cmd == 'ena 0') {
-            $wait_ms = self::$t_DIS_pause;
-        }
-        if ($wait_ms) {
-            IPS_Sleep($wait_ms);
-        }
-
         if (IPS_SemaphoreEnter($this->SemaphoreID, self::$semaphoreTM) == false) {
             $this->SendDebug(__FUNCTION__, 'unable to lock sempahore ' . $this->SemaphoreID, 0);
             return false;
         }
+
+        $cmdData = @json_decode($this->ReadAttributeString('CmdData'), true);
+        if (is_array($cmdData) == false) {
+            $cmdData = [];
+        }
+        $last_mts = (float) $this->GetArrayElem($cmdData, 'last_mts', 0);
+        $last_cmd = $this->GetArrayElem($cmdData, 'last_cmd', '');
+
+        // minimum distance to the previous command: same command 5s, after "ena 0" 2s, otherwise 100ms
+        if ($last_cmd == $cmd) {
+            $pause_ms = self::$t_COM_pause;
+        } elseif ($last_cmd == 'ena 0') {
+            $pause_ms = self::$t_DIS_pause;
+        } else {
+            $pause_ms = self::$t_UDP_pause;
+        }
+        $ms = (int) round((microtime(true) - $last_mts) * 1000);
+        if ($ms >= 0 && $ms < $pause_ms) {
+            $wait_ms = $pause_ms - $ms;
+            $this->SendDebug(__FUNCTION__, 'last command "' . $last_cmd . '" ' . $ms . 'ms ago => wait ' . $wait_ms . 'ms', 0);
+            IPS_Sleep($wait_ms);
+        }
+        $mts = microtime(true);
 
         if ($port == $broadcast_port) {
             $buf = $this->ExecuteCmdViaParent($cmd, $host, $port);
@@ -1062,6 +1096,8 @@ class KeConnectP30udp extends IPSModule
     {
         if ($this->CheckStatus() == self::$STATUS_INVALID) {
             $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
+            $this->MaintainTimer('StandbyUpdate', 0);
+            $this->MaintainTimer('ChargingUpdate', 0);
             return;
         }
 
@@ -1071,6 +1107,7 @@ class KeConnectP30udp extends IPSModule
             if ($log_no_parent) {
                 $this->LogMessage($this->Translate('Instance has no active gateway'), KL_WARNING);
             }
+            $this->SetStandbyUpdateInterval();
             return;
         }
 
@@ -1136,24 +1173,19 @@ class KeConnectP30udp extends IPSModule
             return true;
         }
 
-        $phase_switching = $this->ReadPropertyBoolean('phase_switching');
-        if ($phase_switching) {
-            $cmd = 'x2 ' . ($phases == 1 ? self::$X2_1P : self::$X2_3P);
-            $msg = '';
-            $r = $this->CallAction($cmd, $msg);
-            $this->SendDebug(__FUNCTION__, 'msg="' . $msg . '"', 0);
-            if ($r == false && $msg == 'X2 : not allowed now') {
-                $varID = $this->GetIDForIdent('MainsConnectionPhases');
-                $ts = IPS_GetVariable($varID)['VariableChanged'];
-                $age = time() - $ts;
-                $this->SendDebug(__FUNCTION__, 'last change=' . date('d.m.Y H:i:s', $ts) . ' (' . $this->seconds2duration($age) . ') => too quickly', 0);
-                $this->AddModuleActivity('unable to set number of phases of mains connection to ' . $phases . ' - too quickly');
-                if ($this->GetValue('EnableCharging') == false) {
-                    $this->CallAction('ena 0');
-                }
+        $cmd = 'x2 ' . ($phases == 1 ? self::$X2_1P : self::$X2_3P);
+        $msg = '';
+        $r = $this->CallAction($cmd, $msg);
+        $this->SendDebug(__FUNCTION__, 'msg="' . $msg . '"', 0);
+        if ($r == false && $msg == 'X2 : not allowed now') {
+            $varID = $this->GetIDForIdent('MainsConnectionPhases');
+            $ts = IPS_GetVariable($varID)['VariableChanged'];
+            $age = time() - $ts;
+            $this->SendDebug(__FUNCTION__, 'last change=' . date('d.m.Y H:i:s', $ts) . ' (' . $this->seconds2duration($age) . ') => too quickly', 0);
+            $this->AddModuleActivity('unable to set number of phases of mains connection to ' . $phases . ' - too quickly');
+            if ($this->GetValue('EnableCharging') == false) {
+                $this->CallAction('ena 0');
             }
-        } else {
-            $r = true;
         }
 
         if ($r) {
@@ -1173,10 +1205,12 @@ class KeConnectP30udp extends IPSModule
             return false;
         }
 
+        // the value comes from outside (e.g. energy manager) and is always taken over; it is the basis of every re-evaluation
+        $this->SetValue('SurplusPower', $power);
+
         $operationMode = $this->GetValue('OperationMode');
         if ($operationMode != self::$OPERATING_MODE_SURPLUS) {
             $this->SendDebug(__FUNCTION__, 'operationMode=' . $operationMode . ' => skip', 0);
-            $this->SetValue('SurplusPower', $power);
             return true;
         }
 
@@ -1199,18 +1233,19 @@ class KeConnectP30udp extends IPSModule
                 $n_phases = 1;
                 $r = $this->SetMainsConnectionPhases($n_phases);
                 if ($r == false) {
-                    $n_phases = 3;
-                    // return $r;
+                    // switching rejected (e.g. too quickly after last switch): keep current charging current until switching is possible
+                    $this->SendDebug(__FUNCTION__, 'switching to 1 phase failed => keep charging current ' . $this->GetValue('MaxChargingCurrent') . ' A', 0);
+                    $this->AddModuleActivity('switching to 1 phase failed, keep charging current');
+                    return true;
                 }
                 $current *= $n_phases;
             }
         } else {
-            if ($phase_dynamic && $current > ($min_current * 3) && $phase_dynamic) {
+            if ($phase_dynamic && $current > ($min_current * 3)) {
                 $n_phases = 3;
                 $r = $this->SetMainsConnectionPhases($n_phases);
                 if ($r == false) {
                     $n_phases = 1;
-                    // return $r;
                 } else {
                     $current /= $n_phases;
                 }
@@ -1228,7 +1263,6 @@ class KeConnectP30udp extends IPSModule
 
         $r = $this->SetMaxChargingCurrent($current);
         if ($r) {
-            $this->SetValue('SurplusPower', $power);
             $enableCharging = $this->GetValue('EnableCharging');
             $chargingCurrent = $this->GetValue('MaxChargingCurrent');
             if ($chargingCurrent == 0) {
@@ -1285,8 +1319,12 @@ class KeConnectP30udp extends IPSModule
             if ($buf === false) {
                 continue;
             }
-            $jdata = json_decode($buf, true);
+            $jdata = @json_decode($buf, true);
             $this->SendDebug(__FUNCTION__, 'entry=' . print_r($jdata, true), 0);
+            if (is_array($jdata) == false) {
+                $this->SendDebug(__FUNCTION__, 'invalid json-data, buf=' . $buf, 0);
+                continue;
+            }
 
             $sessionID = $this->GetArrayElem($jdata, 'Session ID', '');
             if ($sessionID <= 0) {
@@ -1310,8 +1348,8 @@ class KeConnectP30udp extends IPSModule
             $s = $this->GetArrayElem($jdata, 'ended', '');
             $ended = $this->DecodeTstamp($s, 'ended');
 
-            $tag = $this->GetArrayElem($jdata, 'RFID tag', 0);
-            if (preg_match('/^[0]+$/', $tag)) {
+            $tag = (string) $this->GetArrayElem($jdata, 'RFID tag', '');
+            if (preg_match('/^[0]+$/', $tag) === 1) {
                 $tag = '';
             }
 
@@ -1432,15 +1470,7 @@ class KeConnectP30udp extends IPSModule
 
         $show_history = $this->ReadPropertyBoolean('show_history');
         if ($show_history) {
-            $use_idents = self::$fixedVariables;
-            $use_fields = json_decode($this->ReadPropertyString('use_fields'), true);
-            foreach ($use_fields as $field) {
-                $ident = $this->GetArrayElem($field, 'ident', '');
-                $use = (bool) $this->GetArrayElem($field, 'use', false);
-                if ($use && $ident != false) {
-                    $use_idents[] = $ident;
-                }
-            }
+            $use_idents = $this->GetUseIdents();
             $use_rfid = in_array('RFID', $use_idents);
 
             $tbl = '';
@@ -1488,6 +1518,7 @@ class KeConnectP30udp extends IPSModule
     {
         if ($this->CheckStatus() == self::$STATUS_INVALID) {
             $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
+            $this->MaintainTimer('ChargingUpdate', 0);
             return;
         }
 
@@ -1500,7 +1531,7 @@ class KeConnectP30udp extends IPSModule
             return;
         }
 
-        $buf = $this->ExecuteCmd('report 3', 'report 100');
+        $buf = $this->ExecuteCmd('report 3');
         if ($buf !== false) {
             $this->DecodeReport($buf);
         }
@@ -1548,13 +1579,13 @@ class KeConnectP30udp extends IPSModule
             'S' => 'X',
             'U' => 'X',
         ];
-        $series = isset($map_series[$code]) ? $map_series[$code] : '';
+        $series = $map_series[$code] ?? '';
         return $series;
     }
 
     private function DecodeReport(string $data)
     {
-        $jdata = json_decode($data, true);
+        $jdata = @json_decode($data, true);
         $this->SendDebug(__FUNCTION__, 'jdata=' . print_r($jdata, true), 0);
         if ($jdata == false) {
             $this->SendDebug(__FUNCTION__, 'invalid json-data, data=' . $data, 0);
@@ -1579,15 +1610,7 @@ class KeConnectP30udp extends IPSModule
             }
         }
 
-        $use_idents = self::$fixedVariables;
-        $use_fields = json_decode($this->ReadPropertyString('use_fields'), true);
-        foreach ($use_fields as $field) {
-            $ident = $this->GetArrayElem($field, 'ident', '');
-            $use = (bool) $this->GetArrayElem($field, 'use', false);
-            if ($use && $ident != false) {
-                $use_idents[] = $ident;
-            }
-        }
+        $use_idents = $this->GetUseIdents();
 
         $now = time();
         $is_changed = false;
@@ -1618,14 +1641,15 @@ class KeConnectP30udp extends IPSModule
                 $this->SaveValue('FirmwareVersion', $firmware, $is_changed);
                 $this->SendDebug(__FUNCTION__, 'set variable "FirmwareVersion" to "' . $firmware . '" from field "Firmware"', 0);
             }
-            if (in_array('Backend', $use_idents)) {
+            if (in_array('ComBackend', $use_idents)) {
                 $b = boolval($this->GetArrayElem($jdata, 'Backend', 0));
                 $this->SaveValue('ComBackend', $b, $is_changed);
                 $this->SendDebug(__FUNCTION__, 'set variable "ComBackend" to ' . $this->bool2str($b) . ' from field "Backend"', 0);
             }
+            $sec = intval($this->GetArrayElem($jdata, 'Sec', 0));
+            $ts = $now - $sec;
+            $this->SetBuffer('LastBoot', (string) $ts);
             if (in_array('LastBoot', $use_idents)) {
-                $sec = intval($this->GetArrayElem($jdata, 'Sec', 0));
-                $ts = $now - $sec;
                 $this->SaveValue('LastBoot', $ts, $is_changed);
                 $this->SendDebug(__FUNCTION__, 'set variable "LastBoot" to ' . date('d.m.Y H:i:s', $ts) . ' from field "Sec"', 0);
             }
@@ -1640,13 +1664,18 @@ class KeConnectP30udp extends IPSModule
                 2 => 'WEAK',
                 3 => 'STRONG',
             ];
-            $this->SendDebug(__FUNCTION__, 'timeQ=' . $timeQ . '(' . $timeQ_map[$timeQ] . ')', 0);
-            if ($timeQ < 2) {
+            if (is_numeric($timeQ)) {
+                $timeQ = (int) $timeQ;
+                $this->SendDebug(__FUNCTION__, 'timeQ=' . $timeQ . '(' . ($timeQ_map[$timeQ] ?? 'unknown') . ')', 0);
+            } else {
+                $this->SendDebug(__FUNCTION__, 'missing "timeQ" in json-data', 0);
+            }
+            if (is_int($timeQ) && $timeQ < 2) {
                 $cmd = 'setdatetime ' . time();
                 $r = $this->ExecuteCmd($cmd);
                 if ($r === false) {
                     $this->SendDebug(__FUNCTION__, 'cmd=' . $cmd . ' => communication failed', 0);
-                    return false;
+                    return;
                 } else {
                     $this->SendDebug(__FUNCTION__, 'cmd=' . $cmd . ' => ' . $r, 0);
                 }
@@ -1673,7 +1702,7 @@ class KeConnectP30udp extends IPSModule
             $error1 = $this->GetArrayElem($jdata, 'Error 1', 0);
             $error2 = $this->GetArrayElem($jdata, 'Error 2', 0);
             if ($error1 > 0 && $error2 > 0) {
-                $this->LogMessage('got both error: Error 1=' . $error1 . ', Error 2=' . $error, KL_WARNING);
+                $this->LogMessage('got both error: Error 1=' . $error1 . ', Error 2=' . $error2, KL_WARNING);
             }
             if ($error2) {
                 $error = $error2;
@@ -1856,8 +1885,8 @@ class KeConnectP30udp extends IPSModule
             }
 
             if (in_array('RFID', $use_idents)) {
-                $tag = $this->GetArrayElem($jdata, 'RFID tag', 0);
-                if (preg_match('/^[0]+$/', $tag)) {
+                $tag = (string) $this->GetArrayElem($jdata, 'RFID tag', '');
+                if (preg_match('/^[0]+$/', $tag) === 1) {
                     $tag = '';
                 }
                 $this->SaveValue('RFID', $tag, $is_changed);
@@ -1888,18 +1917,14 @@ class KeConnectP30udp extends IPSModule
 
     private function DecodeBroadcast(string $data)
     {
-        $jdata = json_decode($data, true);
+        $jdata = @json_decode($data, true);
         $this->SendDebug(__FUNCTION__, 'jdata=' . print_r($jdata, true), 0);
-
-        $use_idents = self::$fixedVariables;
-        $use_fields = json_decode($this->ReadPropertyString('use_fields'), true);
-        foreach ($use_fields as $field) {
-            $ident = $this->GetArrayElem($field, 'ident', '');
-            $use = (bool) $this->GetArrayElem($field, 'use', false);
-            if ($use && $ident != false) {
-                $use_idents[] = $ident;
-            }
+        if (is_array($jdata) == false) {
+            $this->SendDebug(__FUNCTION__, 'invalid json-data, data=' . $data, 0);
+            return;
         }
+
+        $use_idents = $this->GetUseIdents();
 
         $now = time();
         $is_changed = false;
@@ -2183,9 +2208,9 @@ class KeConnectP30udp extends IPSModule
                 $current = 0;
             }
             $max = $this->GetValue('MaxSupportedCurrent');
-            if ($current > $max) {
-                $this->SendDebug(__FUNCTION__, 'value ist above maximum (' . $max . ' A) => 0', 0);
-                $current = 0;
+            if ($max > 0 && $current > $max) {
+                $this->SendDebug(__FUNCTION__, 'value ist above maximum (' . $max . ' A) => ' . $max . ' A', 0);
+                $current = $max;
             }
         }
         $c = intval($current * 1000);
@@ -2218,9 +2243,8 @@ class KeConnectP30udp extends IPSModule
         }
 
         // Charging energy limit in 0,1Wh
-        $e = $energy * 1000;
-        $this->SendDebug(__FUNCTION__, 'energy=' . $e . ' Wh', 0);
-        $e = $energy * 10000;
+        $e = (int) round($energy * 10000);
+        $this->SendDebug(__FUNCTION__, 'energy=' . ($e / 10) . ' Wh', 0);
         $cmd = 'setenergy ' . $e;
         $r = $this->CallAction($cmd);
         if ($r) {
@@ -2418,7 +2442,12 @@ class KeConnectP30udp extends IPSModule
         $ts = 0;
         if ($value != false) {
             if (preg_match('/^([0-9]+)000$/', $value, $r)) {
-                $ts = $this->GetValue('LastBoot') + (int) $r[1];
+                $lastBoot = (int) $this->GetBuffer('LastBoot');
+                if ($lastBoot > 0) {
+                    $ts = $lastBoot + (int) $r[1];
+                } else {
+                    $this->SendDebug(__FUNCTION__, 'field "' . $field . '"=' . $value . ': time of last boot is unknown', 0);
+                }
             } else {
                 $d = DateTime::createFromFormat('Y-m-d H:i:s.v', $value, new DateTimeZone('UTC'));
                 if ($d == false) {
