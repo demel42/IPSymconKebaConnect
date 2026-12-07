@@ -18,6 +18,8 @@
 				"Variablenprofile 'KebaConnect.MaxCurrent' und 'KebaConnect.EnergyLimit' anpassen",
 			"Adjust variableprofile 'KebaConnect.MainsPhases'":
 				"Variablenprofil 'KebaConnect.MainsPhases' anpassen",
+			"Adjust variableprofile 'KebaConnect.OperationMode'":
+				"Variablenprofil 'KebaConnect.OperationMode' anpassen",
 			"Set ident of media objects": "Ident der Media-Objekte setzen",
 
 			"__function__": "CheckConfiguration",

@@ -318,6 +318,10 @@ class KeConnectP30udp extends IPSModule
             }
         }
 
+        if ($this->version2num($oldInfo) < $this->version2num('1.21.1')) {
+            $r[] = $this->Translate('Adjust variableprofile \'KebaConnect.OperationMode\'');
+        }
+
         return $r;
     }
 
@@ -382,6 +386,19 @@ class KeConnectP30udp extends IPSModule
                     @$mediaID = IPS_GetMediaIDByFile($filename);
                     if ($mediaID != false) {
                         IPS_SetIdent($mediaID, $ident);
+                    }
+                }
+            }
+        }
+
+        if ($this->version2num($oldInfo) < $this->version2num('1.21.1')) {
+            // Bezeichnung "aus" enthielt ein kyrillisches "s" (U+0455); nur die Bezeichnung korrigieren, Icon/Farbe bleiben
+            $ident = 'KebaConnect.OperationMode';
+            if (IPS_VariableProfileExists($ident)) {
+                $profile = IPS_GetVariableProfile($ident);
+                foreach ($profile['Associations'] as $a) {
+                    if ($a['Value'] == self::$OPERATING_MODE_OFF) {
+                        IPS_SetVariableProfileAssociation($ident, $a['Value'], $this->Translate('off'), $a['Icon'], $a['Color']);
                     }
                 }
             }

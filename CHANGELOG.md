@@ -1,5 +1,8 @@
 # Versions-Historie
 
+- 1.21.1 @ 07.12.2026 12:45
+  - Fix: Bezeichnung "aus" im Variablenprofil "KebaConnect.OperationMode" enthielt ein falsches Zeichen; bestehende Instanzen werden mit "Update abschließen" umgestellt
+
 - 1.21 @ 03.12.2026 16:04
   - Fix: Überschussladen: wurde die Umschaltung von 3 auf 1 Phase von der Wallbox abgelehnt (z. B. innerhalb von 5 Minuten nach der letzten Umschaltung), wurde trotzdem mit dem Strom für 1 Phase auf 3 Phasen geladen (dreifache Leistung); jetzt bleibt der bisherige Ladestrom bis zur nächsten möglichen Umschaltung unverändert
   - Änderung: der übergebene Überschuss (Variable "Verfügbare Überschussleistung") wird immer übernommen, auch wenn das Setzen des Ladestroms fehlschlägt; die nächste Neuberechnung arbeitet damit mit dem aktuellen Wert
