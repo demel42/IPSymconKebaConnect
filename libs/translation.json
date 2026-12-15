@@ -24,7 +24,7 @@
 			"__variableprofile__": "KebaConnect.EnergyLimit",
 			"no limit": "keine Begrenzung",
 
-			"__variableprofile__": "KebaConnect.EnableCharging",
+			"__variableprofile__": "KebaConnect.YesNo",
 			"yes": "ja",
 			"no": "nein",
 
