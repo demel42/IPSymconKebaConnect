@@ -126,6 +126,7 @@ Liefert die Lade-Historie gemäß den Einstellungen in der Instanz-Konfiguration
 |                                       |          |              | |
 | use_fields                            | string   |              | Liste der zusätzlich anzulegenden Variablen |
 | log_no_parent                         | boolean  | true         | Meldung erzeugen, wenn das Gateway (UDP-Client) inaktiv ist |
+| use_presentation                      | boolean  | _[7]_        | Darstellungen statt Variablenprofilen verwenden (ab Symcon 9.0) _[7]_ |
 
 - _[1]_: Seriennummer der Wallbox<br>
 die Angabe der Seriennummer scheint erforderlich zu sein, wenn mehrere Wallboxen im Verband genutzt werden
@@ -149,9 +150,15 @@ sind Broadcast- und Unicast-Port gleich (7090), läuft die gesamte Kommunikation
 - _[6]_: Aktualisierungsintervall während des Ladens<br>
 die Wallbox verlangt mindestens 5 Sekunden zwischen zwei gleichen Befehlen; kürzere Intervalle werden entsprechend verzögert.
 
+- _[7]_: Darstellungen statt Variablenprofilen<br>
+Variablen erhalten statt der Variablenprofile eine Darstellung: mit Aktion _Aufzählung_ bzw. _Schieberegler_ (maximaler Ladestrom, maximale Ladeenergie), die verfügbare Überschussleistung _Werteingabe_, sonst _Wertanzeige_; ebenso die Variablen mit Standardprofilen (`~UnixTimestamp` als _Datum/Uhrzeit_, `~HTMLBox` als _Webinhalt_). Ist eine Aktion zeitweise nicht möglich, wird die Darstellung entsprechend nachgeführt.
+Der _Fehlercode_ zeigt bekannte Codes als Text (wie _Fehlertext_), sonst „Fehler \<Zahl\>“ (dezimal; das Variablenprofil zeigt den Code hexadezimal).
+Bei Darstellungen legt das Modul keine Variablenprofile an; vorhandene bleiben erhalten und lassen sich im Experten-Bereich mit „Nicht mehr benutzte Variablenprofile löschen“ entfernen (nur Profile, die keine Variable mehr verwendet; Verwendung z. B. in Skripten wird nicht geprüft).
+Voreinstellung: bei einer neu angelegten Instanz Darstellungen, bei bestehenden Instanzen weiterhin Variablenprofile. Eine eigene Darstellung bzw. ein eigenes Profil an einer Variable hat Vorrang.
+
 #### Variablenprofile
 
-Es werden folgende Variablenprofile angelegt:
+Es werden folgende Variablenprofile angelegt (nur ohne Darstellungen, s. _[7]_):
 
 * Boolean<br>
 KebaConnect.ComBackend,

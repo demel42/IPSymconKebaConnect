@@ -1,5 +1,17 @@
 # Versions-Historie
 
+- 1.22 @ 15.12.2026 16:30
+  - Neu: Darstellungen statt Variablenprofilen (Einstellung „Darstellungen statt Variablenprofilen verwenden“, ab Symcon 9.0; Voreinstellung bei neu angelegten Instanzen: Darstellungen); dann werden keine Variablenprofile angelegt
+    - Fehlercode: bekannte Codes als Text, sonst „Fehler \<Zahl\>“ (dezimal)
+    - Darstellung wird nachgeführt, wenn eine Aktion zeitweise nicht möglich ist (Laden freigeben, Ladestrom, Ladeenergie, Stecker entriegeln, Phasenumschaltung)
+  - Neu: bei Darstellungen im Experten-Bereich „Nicht mehr benutzte Variablenprofile löschen“ (mit Rückfrage) statt „Variablenprofile erneut einrichten“
+  - interne Änderungen
+    - Variablenprofile als Definition (`ModuleVarProfile()`, `ModuleVarProfileNames()`), Anlegen in `ApplyChanges()` statt `Create()`; Tabelle der Fehlercodes (`ErrorCodeMapping()`)
+  - update submodule CommonStubs
+    - Darstellungen statt Variablenprofilen (`CommonMaintainVariable()`, Zuordnung der Standardprofile, Farben als Hintergrund u. a.)
+    - Schaltfläche „Variablenprofile erneut einrichten“ bzw. „nicht mehr benutzte löschen“ (`DeleteVarProfiles()`)
+    - `ApiCallCollect()`: wechselnde Zahlen im Fehlertext von curl vereinheitlicht
+
 - 1.21.1 @ 07.12.2026 12:45
   - Fix: Bezeichnung "aus" im Variablenprofil "KebaConnect.OperationMode" enthielt ein falsches Zeichen; bestehende Instanzen werden mit "Update abschließen" umgestellt
 

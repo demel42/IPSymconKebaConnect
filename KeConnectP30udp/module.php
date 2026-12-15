@@ -179,6 +179,8 @@ class KeConnectP30udp extends IPSModule
 
         $this->RegisterPropertyBoolean('log_no_parent', true);
 
+        $this->RegisterPresentationProperty();
+
         $this->RegisterPropertyString('host', '');
         $this->RegisterPropertyInteger('unicast_port', self::$UnicastPort);
         $this->RegisterPropertyInteger('broadcast_port', self::$BroadcastPort);
@@ -205,8 +207,6 @@ class KeConnectP30udp extends IPSModule
 
         $this->RegisterAttributeString('UpdateInfo', json_encode([]));
         $this->RegisterAttributeString('ModuleStats', json_encode([]));
-
-        $this->InstallVarProfiles(false);
 
         $this->RequireParent('{82347F20-F541-41E1-AC5B-A636FD3AE2D8}');
 
@@ -411,6 +411,11 @@ class KeConnectP30udp extends IPSModule
     {
         parent::ApplyChanges();
 
+        // Variablenprofile nur ohne Darstellungen anlegen; vorhandene bleiben erhalten
+        if ($this->UsePresentation() == false) {
+            $this->InstallVarProfiles(false);
+        }
+
         $this->MaintainReferences();
 
         if ($this->CheckPrerequisites() != false) {
@@ -441,42 +446,42 @@ class KeConnectP30udp extends IPSModule
         $phase_switching = $this->ReadPropertyBoolean('phase_switching');
 
         $vpos = 0;
-        $this->MaintainVariable('OperationMode', $this->Translate('Operation mode'), VARIABLETYPE_INTEGER, 'KebaConnect.OperationMode', $vpos++, $with_surplus_control);
+        $this->CommonMaintainVariable('OperationMode', $this->Translate('Operation mode'), VARIABLETYPE_INTEGER, 'KebaConnect.OperationMode', $vpos++, $with_surplus_control, $with_surplus_control);
         if ($with_surplus_control) {
             $this->MaintainAction('OperationMode', true);
         }
 
-        $this->MaintainVariable('ChargingState', $this->Translate('Charging state'), VARIABLETYPE_INTEGER, 'KebaConnect.ChargingState', $vpos++, true);
-        $this->MaintainVariable('CableState', $this->Translate('Cable state'), VARIABLETYPE_INTEGER, 'KebaConnect.CableState', $vpos++, true);
+        $this->CommonMaintainVariable('ChargingState', $this->Translate('Charging state'), VARIABLETYPE_INTEGER, 'KebaConnect.ChargingState', $vpos++, true);
+        $this->CommonMaintainVariable('CableState', $this->Translate('Cable state'), VARIABLETYPE_INTEGER, 'KebaConnect.CableState', $vpos++, true);
 
         $vpos = 10;
-        $this->MaintainVariable('ActivePower', $this->Translate('Active power'), VARIABLETYPE_FLOAT, 'KebaConnect.Power', $vpos++, true);
-        $this->MaintainVariable('ChargedEnergy', $this->Translate('Power consumption of the current loading session'), VARIABLETYPE_FLOAT, 'KebaConnect.Energy', $vpos++, true);
-        $this->MaintainVariable('TotalEnergy', $this->Translate('Total energy'), VARIABLETYPE_FLOAT, 'KebaConnect.Energy', $vpos++, true);
+        $this->CommonMaintainVariable('ActivePower', $this->Translate('Active power'), VARIABLETYPE_FLOAT, 'KebaConnect.Power', $vpos++, true);
+        $this->CommonMaintainVariable('ChargedEnergy', $this->Translate('Power consumption of the current loading session'), VARIABLETYPE_FLOAT, 'KebaConnect.Energy', $vpos++, true);
+        $this->CommonMaintainVariable('TotalEnergy', $this->Translate('Total energy'), VARIABLETYPE_FLOAT, 'KebaConnect.Energy', $vpos++, true);
 
         $vpos = 20;
-        $this->MaintainVariable('EnableCharging', $this->Translate('Charging enabled'), VARIABLETYPE_BOOLEAN, 'KebaConnect.YesNo', $vpos++, true);
+        $this->CommonMaintainVariable('EnableCharging', $this->Translate('Charging enabled'), VARIABLETYPE_BOOLEAN, 'KebaConnect.YesNo', $vpos++, true, $with_surplus_control == false);
         $this->MaintainAction('EnableCharging', $with_surplus_control == false);
 
-        $this->MaintainVariable('UnlockPlug', $this->Translate('Unlock plug'), VARIABLETYPE_BOOLEAN, 'KebaConnect.UnlockPlug', $vpos++, true);
+        $this->CommonMaintainVariable('UnlockPlug', $this->Translate('Unlock plug'), VARIABLETYPE_BOOLEAN, 'KebaConnect.UnlockPlug', $vpos++, true, true);
         $this->MaintainAction('UnlockPlug', true);
 
-        $this->MaintainVariable('MaxChargingCurrent', $this->Translate('Maximum current for charging'), VARIABLETYPE_FLOAT, 'KebaConnect.MaxCurrent', $vpos++, true);
+        $this->CommonMaintainVariable('MaxChargingCurrent', $this->Translate('Maximum current for charging'), VARIABLETYPE_FLOAT, 'KebaConnect.MaxCurrent', $vpos++, true, true);
         $this->MaintainAction('MaxChargingCurrent', true);
 
-        $this->MaintainVariable('ChargingEnergyLimit', $this->Translate('Maximum energy for charging'), VARIABLETYPE_FLOAT, 'KebaConnect.EnergyLimit', $vpos++, true);
+        $this->CommonMaintainVariable('ChargingEnergyLimit', $this->Translate('Maximum energy for charging'), VARIABLETYPE_FLOAT, 'KebaConnect.EnergyLimit', $vpos++, true, true);
         $this->MaintainAction('ChargingEnergyLimit', true);
 
-        $this->MaintainVariable('MaxSupportedCurrent', $this->Translate('Maximum supported current'), VARIABLETYPE_FLOAT, 'KebaConnect.MaxCurrent', $vpos++, true);
+        $this->CommonMaintainVariable('MaxSupportedCurrent', $this->Translate('Maximum supported current'), VARIABLETYPE_FLOAT, 'KebaConnect.MaxCurrent', $vpos++, true);
 
-        $this->MaintainVariable('MainsConnectionMode', $this->Translate('Mains connection phase switching'), VARIABLETYPE_INTEGER, 'KebaConnect.MainsPhases', $vpos++, $phase_switching);
+        $this->CommonMaintainVariable('MainsConnectionMode', $this->Translate('Mains connection phase switching'), VARIABLETYPE_INTEGER, 'KebaConnect.MainsPhases', $vpos++, $phase_switching, $phase_switching);
         if ($phase_switching) {
             $this->MaintainAction('MainsConnectionMode', true);
         }
         $this->MaintainVariable('MainsConnectionPhases', $this->Translate('Mains connection number of used phases'), VARIABLETYPE_INTEGER, '', $vpos++, $phase_switching);
 
-        $this->MaintainVariable('SurplusReady', $this->Translate('Ready for surplus charging'), VARIABLETYPE_BOOLEAN, 'KebaConnect.YesNo', $vpos++, $with_surplus_control);
-        $this->MaintainVariable('SurplusPower', $this->Translate('Available surplus power'), VARIABLETYPE_FLOAT, 'KebaConnect.SurplusPower', $vpos++, $with_surplus_control);
+        $this->CommonMaintainVariable('SurplusReady', $this->Translate('Ready for surplus charging'), VARIABLETYPE_BOOLEAN, 'KebaConnect.YesNo', $vpos++, $with_surplus_control);
+        $this->CommonMaintainVariable('SurplusPower', $this->Translate('Available surplus power'), VARIABLETYPE_FLOAT, 'KebaConnect.SurplusPower', $vpos++, $with_surplus_control, $with_surplus_control);
         if ($with_surplus_control) {
             $this->MaintainAction('SurplusPower', true);
         }
@@ -495,16 +500,16 @@ class KeConnectP30udp extends IPSModule
             $desc = $this->Translate($var['Desc']);
             $vartype = $var['VariableType'];
             $varprof = $var['VariableProfile'] ?? '';
-            $this->MaintainVariable($ident, $desc, $vartype, $varprof, $vpos++, $use);
+            $this->CommonMaintainVariable($ident, $desc, $vartype, $varprof, $vpos++, $use);
         }
 
         $vpos = 80;
         $show_history = $this->ReadPropertyBoolean('show_history');
-        $this->MaintainVariable('History', $this->Translate('Charging history'), VARIABLETYPE_STRING, '~HTMLBox', $vpos++, $show_history);
+        $this->CommonMaintainVariable('History', $this->Translate('Charging history'), VARIABLETYPE_STRING, '~HTMLBox', $vpos++, $show_history);
 
         $vpos = 90;
-        $this->MaintainVariable('LastChange', $this->Translate('Last change'), VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, true);
-        $this->MaintainVariable('LastUpdate', $this->Translate('Last update'), VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, true);
+        $this->CommonMaintainVariable('LastChange', $this->Translate('Last change'), VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, true);
+        $this->CommonMaintainVariable('LastUpdate', $this->Translate('Last update'), VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, true);
 
         $vpos = 100;
         $save_history = $this->ReadPropertyBoolean('save_history');
@@ -755,6 +760,8 @@ class KeConnectP30udp extends IPSModule
             'name'    => 'log_no_parent',
             'caption' => 'Generate message when the gateway is inactive',
         ];
+
+        $formElements[] = $this->GetPresentationFormItem();
 
         return $formElements;
     }
@@ -1435,7 +1442,7 @@ class KeConnectP30udp extends IPSModule
                 @$varID = $this->GetIDForIdent($ident);
                 if ($varID == false) {
                     $name = $this->Translate('Total power consumption of RFID') . ' ' . $tag;
-                    $this->MaintainVariable($ident, $name, VARIABLETYPE_FLOAT, 'KebaConnect.Energy', 1000, true);
+                    $this->CommonMaintainVariable($ident, $name, VARIABLETYPE_FLOAT, 'KebaConnect.Energy', 1000, true);
                     $this->SetVariableLogging($ident, 1 /* Zähler */);
                     $this->SendDebug(__FUNCTION__, 'save_per_rfid: create var ' . $ident, 0);
                 }
@@ -1762,15 +1769,19 @@ class KeConnectP30udp extends IPSModule
 
             $b = $this->checkAction('SwitchEnableCharging', false);
             $this->MaintainAction('EnableCharging', $b);
+            $this->RefreshVariablePresentation('EnableCharging', 'KebaConnect.YesNo');
 
             $b = $this->checkAction('SetMaxChargingCurrent', false);
             $this->MaintainAction('MaxChargingCurrent', $b);
+            $this->RefreshVariablePresentation('MaxChargingCurrent', 'KebaConnect.MaxCurrent');
 
             $b = $this->checkAction('SetChargingEnergyLimit', false);
             $this->MaintainAction('ChargingEnergyLimit', $b);
+            $this->RefreshVariablePresentation('ChargingEnergyLimit', 'KebaConnect.EnergyLimit');
 
             $b = $this->checkAction('UnlockPlug', false);
             $this->MaintainAction('UnlockPlug', $b);
+            $this->RefreshVariablePresentation('UnlockPlug', 'KebaConnect.UnlockPlug');
 
             $x2src = $this->GetArrayElem($jdata, 'X2 phaseSwitch source', 0);
             if (in_array('PhaseSwitchSource', $use_idents)) {
@@ -2420,17 +2431,7 @@ class KeConnectP30udp extends IPSModule
 
     private function ErrorCode2Text($code)
     {
-        $code2text = [
-            0    => 'no error',
-            1    => 'Plug was disconnected during charging',
-            2    => 'Plug was not recognized',
-            3    => 'Temperature cut-off',
-            4    => 'Plug could not be locked',
-            5    => 'invalid consumer detected',
-            8    => 'Plug at charging station has invalid state',
-            4003 => 'Overcurrent detected in vehicle',
-            8005 => 'Fault current detected in vehicle',
-        ];
+        $code2text = $this->ErrorCodeMapping();
 
         $s = '';
         foreach ($code2text as $c => $t) {
@@ -2497,6 +2498,7 @@ class KeConnectP30udp extends IPSModule
                 }
             }
             $this->MaintainAction('MainsConnectionMode', $msec == 0);
+            $this->RefreshVariablePresentation('MainsConnectionMode', 'KebaConnect.MainsPhases');
         }
 
         $this->MaintainTimer('LockPhasesChange', $msec);
