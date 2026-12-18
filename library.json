@@ -4,9 +4,9 @@
 	"name": "KebaConnect",
 	"url": "https://github.com/demel42/IPSymconKebaConnect",
 	"compatibility": {
-		"version": "6.2"
+		"version": "8.0"
 	},
-	"version": "1.22",
-	"build": 170,
-	"date": 1797348622
+	"version": "1.23",
+	"build": 172,
+	"date": 1797589002
 }

@@ -1,6 +1,6 @@
 # IPSymconKebaConnect
 
-[![IPS-Version](https://img.shields.io/badge/Symcon_Version-6.2+-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
+[![IPS-Version](https://img.shields.io/badge/Symcon_Version-8.0+-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
 ![Code](https://img.shields.io/badge/Code-PHP-blue.svg)
 [![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-green.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
@@ -28,7 +28,7 @@ Anbindung einer Wallbox vom Typ KEBA KeContact P30 (bzw. einer baugleichen BMW W
 
 ## 2. Voraussetzungen
 
-- IP-Symcon ab Version 6.2
+- IP-Symcon ab Version 8.0
 - eine Keba KeContact P30-fähige Wallbox oder eine BMW Wallbox
 
 Hinweis: es können beliebig viele Keba-Wallboxen gleichzeitig und unabhängig betrieben werden
@@ -125,7 +125,7 @@ Liefert die Lade-Historie gemäß den Einstellungen in der Instanz-Konfiguration
 | charging_update_interval              | integer  | 1            | Aktualisierungsintervall während des Ladens in Sekunden _[6]_ |
 |                                       |          |              | |
 | use_fields                            | string   |              | Liste der zusätzlich anzulegenden Variablen |
-| log_no_parent                         | boolean  | true         | Meldung erzeugen, wenn das Gateway (UDP-Client) inaktiv ist |
+| log_no_parent                         | boolean  | true         | Meldung erzeugen, wenn das Gateway (UDP-Client) inaktiv ist (Panel _Protokollierung und Debug_) |
 | use_presentation                      | boolean  | _[7]_        | Darstellungen statt Variablenprofilen verwenden (ab Symcon 9.0) _[7]_ |
 
 - _[1]_: Seriennummer der Wallbox<br>
@@ -154,6 +154,8 @@ die Wallbox verlangt mindestens 5 Sekunden zwischen zwei gleichen Befehlen; kür
 Variablen erhalten statt der Variablenprofile eine Darstellung: mit Aktion _Aufzählung_ bzw. _Schieberegler_ (maximaler Ladestrom, maximale Ladeenergie), die verfügbare Überschussleistung _Werteingabe_, sonst _Wertanzeige_; ebenso die Variablen mit Standardprofilen (`~UnixTimestamp` als _Datum/Uhrzeit_, `~HTMLBox` als _Webinhalt_). Ist eine Aktion zeitweise nicht möglich, wird die Darstellung entsprechend nachgeführt.
 Der _Fehlercode_ zeigt bekannte Codes als Text (wie _Fehlertext_), sonst „Fehler \<Zahl\>“ (dezimal; das Variablenprofil zeigt den Code hexadezimal).
 Bei Darstellungen legt das Modul keine Variablenprofile an; vorhandene bleiben erhalten und lassen sich im Experten-Bereich mit „Nicht mehr benutzte Variablenprofile löschen“ entfernen (nur Profile, die keine Variable mehr verwendet; Verwendung z. B. in Skripten wird nicht geprüft).
+
+Der Experten-Bereich enthält außerdem Modul-Informationen und Ressourcenverbrauch.
 Voreinstellung: bei einer neu angelegten Instanz Darstellungen, bei bestehenden Instanzen weiterhin Variablenprofile. Eine eigene Darstellung bzw. ein eigenes Profil an einer Variable hat Vorrang.
 
 #### Variablenprofile

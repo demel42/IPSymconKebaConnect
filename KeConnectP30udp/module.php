@@ -354,7 +354,9 @@ class KeConnectP30udp extends IPSModule
             if (IPS_VariableProfileExists('KebaConnect.MaxCurrent')) {
                 IPS_DeleteVariableProfile('KebaConnect.MaxCurrent');
             }
-            $this->InstallVarProfiles(false);
+            if ($this->UsePresentation() == false) {
+                $this->InstallVarProfiles(false);
+            }
         }
 
         if ($this->version2num($oldInfo) < $this->version2num('1.9.4')) {
@@ -364,14 +366,18 @@ class KeConnectP30udp extends IPSModule
             if (IPS_VariableProfileExists('KebaConnect.EnergyLimit')) {
                 IPS_DeleteVariableProfile('KebaConnect.EnergyLimit');
             }
-            $this->InstallVarProfiles(false);
+            if ($this->UsePresentation() == false) {
+                $this->InstallVarProfiles(false);
+            }
         }
 
         if ($this->version2num($oldInfo) < $this->version2num('1.9.5')) {
             if (IPS_VariableProfileExists('KebaConnect.MainsPhases')) {
                 IPS_DeleteVariableProfile('KebaConnect.MainsPhases');
             }
-            $this->InstallVarProfiles(false);
+            if ($this->UsePresentation() == false) {
+                $this->InstallVarProfiles(false);
+            }
         }
 
         if ($this->version2num($oldInfo) < $this->version2num('1.10')) {
@@ -530,6 +536,18 @@ class KeConnectP30udp extends IPSModule
             $this->SetStandbyUpdateInterval();
             $this->SetChargingUpdateInterval();
         }
+    }
+
+    public function Migrate($JSONData)
+    {
+        parent::Migrate($JSONData);
+
+        $data = $this->MigrateDecode($JSONData);
+        if ($data == false) {
+            return '';
+        }
+        $changed = $this->MigratePresentationProperty($data);
+        return $changed ? $this->MigrateEncode($data) : '';
     }
 
     public function MessageSink($TimeStamp, $SenderID, $Message, $Data)
@@ -755,13 +773,9 @@ class KeConnectP30udp extends IPSModule
             'caption' => 'variables for PV surplus charging control',
         ];
 
-        $formElements[] = [
-            'type'    => 'CheckBox',
-            'name'    => 'log_no_parent',
-            'caption' => 'Generate message when the gateway is inactive',
-        ];
-
         $formElements[] = $this->GetPresentationFormItem();
+
+        $formElements = array_merge($formElements, $this->GetLoggingDebugFormElements());
 
         return $formElements;
     }
@@ -773,7 +787,7 @@ class KeConnectP30udp extends IPSModule
         if ($this->GetStatus() == self::$IS_UPDATEUNCOMPLETED) {
             $formActions[] = $this->GetCompleteUpdateFormAction();
 
-            $formActions[] = $this->GetInformationFormAction();
+            $formActions[] = $this->GetInformationFormItem();
             $formActions[] = $this->GetReferencesFormAction();
 
             return $formActions;
@@ -791,6 +805,7 @@ class KeConnectP30udp extends IPSModule
             'expanded'  => false,
             'items'     => [
                 $this->GetInstallVarProfilesFormItem(),
+                $this->GetInformationFormItem(),
             ]
         ];
 
@@ -881,7 +896,6 @@ class KeConnectP30udp extends IPSModule
             ]
         ];
 
-        $formActions[] = $this->GetInformationFormAction();
         $formActions[] = $this->GetReferencesFormAction();
         $formActions[] = $this->GetModuleActivityFormAction();
 
