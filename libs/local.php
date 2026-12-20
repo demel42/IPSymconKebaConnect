@@ -59,7 +59,7 @@ trait KebaConnectLocalLib
     public static $X2_1P = 0;
     public static $X2_3P = 1;
 
-    private function ModuleVarProfile(string $ident)
+    private function ModuleVarProfile(string $ident): false|array
     {
         switch ($ident) {
             case 'KebaConnect.Current':
@@ -345,7 +345,7 @@ trait KebaConnectLocalLib
         return $def;
     }
 
-    private function ModuleVarProfileNames()
+    private function ModuleVarProfileNames(): array
     {
         return [
             'KebaConnect.Current',
@@ -369,7 +369,7 @@ trait KebaConnectLocalLib
         ];
     }
 
-    private function InstallVarProfiles(bool $reInstall = false)
+    private function InstallVarProfiles(bool $reInstall = false): void
     {
         if ($reInstall) {
             $this->SendDebug(__FUNCTION__, 'reInstall=' . $this->bool2str($reInstall), 0);
@@ -383,7 +383,7 @@ trait KebaConnectLocalLib
     }
 
     // bekannte Fehlercodes der Wallbox (Klartext für „Fehlertext“ und die Darstellung des Fehlercodes)
-    private function ErrorCodeMapping()
+    private function ErrorCodeMapping(): array
     {
         return [
             0    => 'no error',

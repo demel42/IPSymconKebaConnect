@@ -5,7 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../libs/common.php';
 require_once __DIR__ . '/../libs/local.php';
 
-class KeConnectP30udp extends IPSModule
+class KeConnectP30udp extends IPSModuleStrict
 {
     use KebaConnect\StubsCommonLib;
     use KebaConnectLocalLib;
@@ -158,7 +158,7 @@ class KeConnectP30udp extends IPSModule
 
     private $SemaphoreID;
 
-    public function __construct(string $InstanceID)
+    public function __construct(int $InstanceID)
     {
         parent::__construct($InstanceID);
 
@@ -171,7 +171,7 @@ class KeConnectP30udp extends IPSModule
         $this->CommonDestruct();
     }
 
-    public function Create()
+    public function Create(): void
     {
         parent::Create();
 
@@ -208,8 +208,6 @@ class KeConnectP30udp extends IPSModule
         $this->RegisterAttributeString('UpdateInfo', json_encode([]));
         $this->RegisterAttributeString('ModuleStats', json_encode([]));
 
-        $this->RequireParent('{82347F20-F541-41E1-AC5B-A636FD3AE2D8}');
-
         $this->RegisterTimer('StandbyUpdate', 0, $this->GetModulePrefix() . '_StandbyUpdate(' . $this->InstanceID . ');');
         $this->RegisterTimer('ChargingUpdate', 0, $this->GetModulePrefix() . '_ChargingUpdate(' . $this->InstanceID . ');');
         $this->RegisterTimer('LockPhasesChange', 0, 'IPS_RequestAction(' . $this->InstanceID . ', "LockPhasesChange", "");');
@@ -217,7 +215,12 @@ class KeConnectP30udp extends IPSModule
         $this->RegisterMessage(0, IPS_KERNELMESSAGE);
     }
 
-    private function CheckModuleConfiguration()
+    public function GetCompatibleParents(): string
+    {
+        return '{"type": "require", "moduleIDs": ["{82347F20-F541-41E1-AC5B-A636FD3AE2D8}"]}';
+    }
+
+    private function CheckModuleConfiguration(): array
     {
         $r = [];
 
@@ -262,7 +265,7 @@ class KeConnectP30udp extends IPSModule
         return $r;
     }
 
-    private function CheckModuleUpdate(array $oldInfo, array $newInfo)
+    private function CheckModuleUpdate(array $oldInfo, array $newInfo): array
     {
         $r = [];
 
@@ -325,7 +328,7 @@ class KeConnectP30udp extends IPSModule
         return $r;
     }
 
-    private function CompleteModuleUpdate(array $oldInfo, array $newInfo)
+    private function CompleteModuleUpdate(array $oldInfo, array $newInfo): string
     {
         $use_fields = $this->GetUseFields();
         $values = [];
@@ -413,7 +416,7 @@ class KeConnectP30udp extends IPSModule
         return '';
     }
 
-    public function ApplyChanges()
+    public function ApplyChanges(): void
     {
         parent::ApplyChanges();
 
@@ -538,7 +541,7 @@ class KeConnectP30udp extends IPSModule
         }
     }
 
-    public function Migrate($JSONData)
+    public function Migrate(string $JSONData): string
     {
         parent::Migrate($JSONData);
 
@@ -550,7 +553,7 @@ class KeConnectP30udp extends IPSModule
         return $changed ? $this->MigrateEncode($data) : '';
     }
 
-    public function MessageSink($TimeStamp, $SenderID, $Message, $Data)
+    public function MessageSink(int $TimeStamp, int $SenderID, int $Message, array $Data): void
     {
         parent::MessageSink($TimeStamp, $SenderID, $Message, $Data);
 
@@ -902,7 +905,7 @@ class KeConnectP30udp extends IPSModule
         return $formActions;
     }
 
-    public function GetConfigurationForParent()
+    public function GetConfigurationForParent(): string
     {
         $host = $this->ReadPropertyString('host');
         $unicast_port = $this->ReadPropertyInteger('unicast_port');
@@ -922,7 +925,7 @@ class KeConnectP30udp extends IPSModule
         return $d;
     }
 
-    private function SetStandbyUpdateInterval(?int $sec = null)
+    private function SetStandbyUpdateInterval(?int $sec = null): void
     {
         if (is_null($sec)) {
             $sec = $this->ReadPropertyInteger('standby_update_interval');
@@ -933,7 +936,7 @@ class KeConnectP30udp extends IPSModule
         $this->MaintainTimer('StandbyUpdate', $msec);
     }
 
-    private function SetChargingUpdateInterval()
+    private function SetChargingUpdateInterval(): void
     {
         $chargingState = $this->GetValue('ChargingState');
         if ($chargingState == self::$STATE_CHARGING) {
@@ -945,18 +948,18 @@ class KeConnectP30udp extends IPSModule
         $this->MaintainTimer('ChargingUpdate', $msec);
     }
 
-    public function ReceiveData($data)
+    public function ReceiveData(string $data): string
     {
-        $jdata = @json_decode($data, true);
+        $jdata = $this->DataFlowDecode($data);
         $this->SendDebug(__FUNCTION__, 'data=' . print_r($jdata, true), 0);
         if (is_array($jdata) == false) {
             $this->SendDebug(__FUNCTION__, 'invalid data', 0);
-            return;
+            return '';
         }
 
         if ($this->GetStatus() != IS_ACTIVE) {
             $this->SendDebug(__FUNCTION__, 'instance is not active => ignore', 0);
-            return;
+            return '';
         }
 
         if (isset($jdata['ClientIP'])) {
@@ -964,7 +967,7 @@ class KeConnectP30udp extends IPSModule
             $host = $this->ReadPropertyString('host');
             if ($clientIP != $host) {
                 $this->SendDebug(__FUNCTION__, 'ignore data from foreign IP ' . $clientIP, 0);
-                return;
+                return '';
             }
         }
         $buffer = (string) ($jdata['Buffer'] ?? '');
@@ -972,11 +975,13 @@ class KeConnectP30udp extends IPSModule
         if ($this->GetBuffer('PendingCmd') != '' && $this->IsCommandResponse($buffer)) {
             $this->SendDebug(__FUNCTION__, 'got command response', 0);
             $this->SetBuffer('CmdResponse', $buffer);
-            return;
+            return '';
         }
 
         $this->SendDebug(__FUNCTION__, 'got broadcast', 0);
         $this->DecodeBroadcast($buffer);
+
+        return '';
     }
 
     private function IsCommandResponse(string $data)
@@ -1000,7 +1005,7 @@ class KeConnectP30udp extends IPSModule
         return false;
     }
 
-    private function ExecuteCmdViaParent(string $cmd, string $host, int $port)
+    private function ExecuteCmdViaParent(string $cmd, string $host, int $port): string|false
     {
         $this->SetBuffer('PendingCmd', $cmd);
         $this->SetBuffer('CmdResponse', '');
@@ -1013,9 +1018,8 @@ class KeConnectP30udp extends IPSModule
             'Broadcast'  => false,
         ];
         $this->SendDebug(__FUNCTION__, 'sending ' . strlen($cmd) . ' bytes via parent/udp using socket configuration', 0);
-        $d = json_encode($j);
-        $r = $this->SendDataToParent($d);
-        $this->SendDebug(__FUNCTION__, 'SendDataToParent(' . $d . ') returned ' . var_export($r, true) . ' - wait for response via ReceiveData()', 0);
+        $r = $this->CommonSendDataToParent($j);
+        $this->SendDebug(__FUNCTION__, 'SendDataToParent(' . json_encode($j) . ') returned ' . var_export($r, true) . ' - wait for response via ReceiveData()', 0);
 
         $deadline = microtime(true) + (self::$t_CMD_response / 1000);
         while (microtime(true) < $deadline) {
@@ -1130,7 +1134,7 @@ class KeConnectP30udp extends IPSModule
         return $buf;
     }
 
-    public function StandbyUpdate()
+    public function StandbyUpdate(): void
     {
         if ($this->CheckStatus() == self::$STATUS_INVALID) {
             $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
@@ -1325,7 +1329,7 @@ class KeConnectP30udp extends IPSModule
         return ($a_sessionID > $b_sessionID) ? -1 : 1;
     }
 
-    private function GetChargingHistory()
+    private function GetChargingHistory(): void
     {
         $save_history = $this->ReadPropertyBoolean('save_history');
         if ($save_history == false) {
@@ -1552,7 +1556,7 @@ class KeConnectP30udp extends IPSModule
         }
     }
 
-    public function ChargingUpdate()
+    public function ChargingUpdate(): void
     {
         if ($this->CheckStatus() == self::$STATUS_INVALID) {
             $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
@@ -1576,7 +1580,7 @@ class KeConnectP30udp extends IPSModule
         $this->EvalSurplusReady();
     }
 
-    private function ExtractVersion()
+    private function ExtractVersion(): false|string
     {
         $firmware = $this->ReadAttributeString('Firmware');
         if ($firmware == '') {
@@ -1587,7 +1591,7 @@ class KeConnectP30udp extends IPSModule
         return $version;
     }
 
-    private function ExtractModel()
+    private function ExtractModel(): false|string
     {
         $product = $this->ReadAttributeString('Product');
         if (strlen($product) < 5) {
@@ -1597,7 +1601,7 @@ class KeConnectP30udp extends IPSModule
         return $model;
     }
 
-    private function ExtractSeries()
+    private function ExtractSeries(): false|string
     {
         $product = $this->ReadAttributeString('Product');
         if (strlen($product) < 14) {
@@ -1621,7 +1625,7 @@ class KeConnectP30udp extends IPSModule
         return $series;
     }
 
-    private function DecodeReport(string $data)
+    private function DecodeReport(string $data): void
     {
         $jdata = @json_decode($data, true);
         $this->SendDebug(__FUNCTION__, 'jdata=' . print_r($jdata, true), 0);
@@ -1957,7 +1961,7 @@ class KeConnectP30udp extends IPSModule
         }
     }
 
-    private function DecodeBroadcast(string $data)
+    private function DecodeBroadcast(string $data): void
     {
         $jdata = @json_decode($data, true);
         $this->SendDebug(__FUNCTION__, 'jdata=' . print_r($jdata, true), 0);
@@ -2107,7 +2111,7 @@ class KeConnectP30udp extends IPSModule
         return $ok;
     }
 
-    public function SendDisplayText(string $txt, int $min, int $max)
+    public function SendDisplayText(string $txt, int $min, int $max): void
     {
         // Text shown on the display. Maximum 23 ASCII characters can be used. 0 .. 23 characters
         //   ~ == Σ
@@ -2369,7 +2373,7 @@ class KeConnectP30udp extends IPSModule
         return $r;
     }
 
-    public function RequestAction($ident, $value)
+    public function RequestAction(string $ident, mixed $value): void
     {
         if ($this->CommonRequestAction($ident, $value)) {
             return;
@@ -2492,7 +2496,7 @@ class KeConnectP30udp extends IPSModule
         return $ts;
     }
 
-    private function LockPhasesChange()
+    private function LockPhasesChange(): void
     {
         $msec = 0;
 
