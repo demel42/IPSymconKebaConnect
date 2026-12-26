@@ -157,7 +157,7 @@ Variablen erhalten statt der Variablenprofile eine Darstellung: mit Aktion _Aufz
 Der _Fehlercode_ zeigt bekannte Codes als Text (wie _Fehlertext_), sonst „Fehler \<Zahl\>“ (dezimal; das Variablenprofil zeigt den Code hexadezimal).
 Bei Darstellungen legt das Modul keine Variablenprofile an; vorhandene bleiben erhalten und lassen sich im Experten-Bereich mit „Nicht mehr benutzte Variablenprofile löschen“ entfernen (nur Profile, die keine Variable mehr verwendet; Verwendung z. B. in Skripten wird nicht geprüft).
 
-Der Experten-Bereich enthält außerdem Modul-Informationen und Ressourcenverbrauch.
+Modul-Informationen und Ressourcenverbrauch stehen im Panel _Protokollierung und Debug_.
 Voreinstellung: bei einer neu angelegten Instanz Darstellungen, bei bestehenden Instanzen weiterhin Variablenprofile. Eine eigene Darstellung bzw. ein eigenes Profil an einer Variable hat Vorrang.
 
 #### Variablenprofile

@@ -1,5 +1,13 @@
 # Versions-Historie
 
+- 2.0.1 @ 26.12.2026 16:28
+  - Änderung: Schaltflächen _Modul-Informationen_ und _Ressourcenverbrauch_ im Panel „Protokollierung und Debug“ statt im Experten-Bereich
+  - Änderung: Liste der verfügbaren Variablen 5 bis 20 Zeilen hoch
+  - interne Änderungen
+    - Übersetzungsdateien: eindeutige Gliederungs-Marker (gültiges JSON)
+  - update submodule CommonStubs
+    - Panel „Protokollierung und Debug“ mit Modul-Informationen/Ressourcenverbrauch, verdeckte Felder mit _einblenden_, Zuordnung des WebHooks prüfbar, Listen im Formular (Referenzen, Ressourcenverbrauch) 5 bis 20 Zeilen hoch
+
 - 2.0 @ 20.12.2026 13:16
   - Änderung: Umstellung auf die Basisklasse `IPSModuleStrict`
     - die Statusvariablen sind schreibgeschützt, `SetValue()` aus eigenen Skripten ist nicht mehr möglich

@@ -672,7 +672,7 @@ class KeConnectP30udp extends IPSModuleStrict
                     'type'     => 'List',
                     'name'     => 'use_fields',
                     'caption'  => 'available variables',
-                    'rowCount' => count($values),
+                    'rowCount' => $this->FormRowCount($values),
                     'add'      => false,
                     'delete'   => false,
                     'columns'  => [
@@ -808,7 +808,6 @@ class KeConnectP30udp extends IPSModuleStrict
             'expanded'  => false,
             'items'     => [
                 $this->GetInstallVarProfilesFormItem(),
-                $this->GetInformationFormItem(),
             ]
         ];
 

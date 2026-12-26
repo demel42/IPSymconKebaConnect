@@ -3,7 +3,7 @@
 		"de": {
 			"KEBA KeConnect P30 (UDP)": "KEBA KeConnect P30 (UDP)",
 
-			"__function__": "CheckUpdate",
+			"__function: CheckUpdate__": "",
 			"Adjust property \"{$field}\"": "Eigenschaft \"{$field}\" anpassen",
 			"Adjust property \"{$field}\" from minutes to seconds": "Eigenschaft \"{$field}\" von Minuten auf Sekunden umstellen",
 			"Adjust variableprofile 'KebaConnect.MaxCurrent'":
@@ -22,7 +22,7 @@
 				"Variablenprofil 'KebaConnect.OperationMode' anpassen",
 			"Set ident of media objects": "Ident der Media-Objekte setzen",
 
-			"__function__": "CheckConfiguration",
+			"__function: CheckConfiguration__": "",
 			"to be able to display the charging history, it must be saved": "um den Ladeverlauf anzeigen zu können, muss er gespeichert werden",
 			"to save consumption per RFID, history must be saved": "um den Verbrauch pro RFID zu speichern, muss die Historie gespeichert werden",
 			"Host must be specified": "Host muss angegeben werden",
@@ -106,7 +106,7 @@
 			"Last change": "letzte Änderung",
 			"Last update": "letzte Aktualisierung",
 
-			"__variable__": "ErrorText",
+			"__variable: ErrorText__": "",
 			"Plug was disconnected during charging": "Stecker wurde während des Ladevorgangs abgesteckt",
 			"Plug was not recognized": "Stecker wurde nicht erkannt",
 			"Temperature cut-off": "Temperaturabschaltung",
@@ -119,7 +119,7 @@
 			"__media__": "",
 			"Data of the charging history": "Daten der Ladevorgänge",
 
-			"__function__": "GetChargingHistory",
+			"__function: GetChargingHistory__": "",
 			"Session ID": "ID",
 			"Started": "gestartet",
 			"Ended": "beendet",

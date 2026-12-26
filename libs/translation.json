@@ -1,7 +1,7 @@
 {
 	"translations": {
 		"de": {
-			"__variableprofile__": "KebaConnect.ChargingState",
+			"__variableprofile: KebaConnect.ChargingState__": "",
 			"system started": "System bereit",
 			"not ready for charging": "nicht bereit zum Laden",
 			"ready for charging": "bereit zum Laden",
@@ -9,50 +9,50 @@
 			"error occured": "Fehler aufgetreten",
 			"charging suspended": "Ladevorgang unterbrochen",
 
-			"__variableprofile__": "KebaConnect.CableState",
+			"__variableprofile: KebaConnect.CableState__": "",
 			"not plugged": "nicht verbunden",
 			"plugged in station": "verbunden mit Wallbox",
 			"locked in station": "verriegelt in Wallbox",
 			"plugged in vehicle": "verbunden mit Fahrzeug",
 			"locked in vehicle": "verriegelt in Fahrzeug",
 
-			"__variableprofile__": "KebaConnect.Error",
+			"__variableprofile: KebaConnect.Error__": "",
 			"no error": "kein Fehler",
 			"Error 0x%05x": "Fehler 0x%05x",
 			"Error %d": "Fehler %d",
 
-			"__variableprofile__": "KebaConnect.EnergyLimit",
+			"__variableprofile: KebaConnect.EnergyLimit__": "",
 			"no limit": "keine Begrenzung",
 
-			"__variableprofile__": "KebaConnect.YesNo",
+			"__variableprofile: KebaConnect.YesNo__": "",
 			"yes": "ja",
 			"no": "nein",
 
-			"__variableprofile__": "KebaConnect.UnlockPlug",
+			"__variableprofile: KebaConnect.UnlockPlug__": "",
 			"unlock": "entriegeln",
 
-			"__variableprofile__": "KebaConnect.ComBackend",
+			"__variableprofile: KebaConnect.ComBackend__": "",
 			"disconnected": "getrennt",
 			"connected": "verbunden",
 
-			"__variableprofile__": "KebaConnect.OperationMode",
+			"__variableprofile: KebaConnect.OperationMode__": "",
 			"off": "aus",
 			"manual": "manuell",
 			"surplus": "Überschuss",
 
-			"__variableprofile__": "KebaConnect.MainsPhases",
+			"__variableprofile: KebaConnect.MainsPhases__": "",
 			"dynamic": "dynamisch",
 			"1 phase (fixed)": "1 Phase (fix)",
 			"3 phases (fixed)": "3 Phasen (fix)",
 
-			"__variableprofile__": "KebaConnect.PhaseSwitchSource",
+			"__variableprofile: KebaConnect.PhaseSwitchSource__": "",
 			"none": "keine",
 			"OCPP": "OCPP",
 			"REST-API": "REST-API",
 			"ModBus": "ModBus",
 			"UDP": "UDP",
 
-			"__variableprofile__": "KebaConnect.PhaseSwitch",
+			"__variableprofile: KebaConnect.PhaseSwitch__": "",
 			"1 phase": "1 Phase",
 			"3 phases": "3 Phasen",
 
