@@ -1,5 +1,11 @@
 # Versions-Historie
 
+- 2.0.2 @ 29.12.2026 14:46
+  - Fix: Aktualisierung während des Ladens – Intervalle unter 5 Sekunden wirken als 5 Sekunden (Mindestabstand der Wallbox zwischen gleichen Befehlen); bisher wartete jeder Lauf die restliche Zeit ab und belegte dabei einen Thread. Ist die letzte Abfrage zu kurz her, wird der Lauf verschoben statt zu warten. Vorgabe für neue Instanzen 5 Sekunden
+  - interne Änderungen
+  - update submodule CommonStubs
+    - `MigrateGetVersion()`/`MigrateSetVersion()`, Konstanten `OBJECTID_INVALID`, `OBJECTID_MIN`, `OBJECTID_MAX`
+
 - 2.0.1 @ 26.12.2026 16:28
   - Änderung: Schaltflächen _Modul-Informationen_ und _Ressourcenverbrauch_ im Panel „Protokollierung und Debug“ statt im Experten-Bereich
   - Änderung: Liste der verfügbaren Variablen 5 bis 20 Zeilen hoch

@@ -40,6 +40,8 @@
 			"Serial number (optional)": "Seriennummer (optional)",
 			"Update interval in standby": "Aktualisierungsintervall im Ruhezustand",
 			"Update interval while charging": "Aktualisierungsintervall während des Ladevorgangs",
+			"The wallbox requires at least 5 seconds between identical commands; shorter intervals while charging act as 5 seconds":
+				"Die Wallbox verlangt mindestens 5 Sekunden zwischen gleichen Befehlen; kürzere Intervalle wirken während des Ladens als 5 Sekunden",
 			"Seconds": "Sekunden",
 			"Ident": "Identifikation",
 			"Description": "Beschreibung",

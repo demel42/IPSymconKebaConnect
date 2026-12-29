@@ -124,7 +124,7 @@ Liefert die Lade-Historie gemäß den Einstellungen in der Instanz-Konfiguration
 | with_surplus_control                  | boolean  | false        | Anlage von Variablen für PV-Überschussladung _[4]_|
 |                                       |          |              | |
 | standby_update_interval               | integer  | 300          | Aktualisierungsintervall im Ruhezustand in Sekunden |
-| charging_update_interval              | integer  | 1            | Aktualisierungsintervall während des Ladens in Sekunden _[6]_ |
+| charging_update_interval              | integer  | 5            | Aktualisierungsintervall während des Ladens in Sekunden _[6]_ |
 |                                       |          |              | |
 | use_fields                            | string   |              | Liste der zusätzlich anzulegenden Variablen |
 | log_no_parent                         | boolean  | true         | Meldung erzeugen, wenn das Gateway (UDP-Client) inaktiv ist (Panel _Protokollierung und Debug_) |
@@ -150,7 +150,7 @@ beim Eintragen eines Wertes in diese Variablen (z.B. durch den [Energieverbrauch
 sind Broadcast- und Unicast-Port gleich (7090), läuft die gesamte Kommunikation über die IO-Instanz (UDP-Client).
 
 - _[6]_: Aktualisierungsintervall während des Ladens<br>
-die Wallbox verlangt mindestens 5 Sekunden zwischen zwei gleichen Befehlen; kürzere Intervalle werden entsprechend verzögert.
+die Wallbox verlangt mindestens 5 Sekunden zwischen zwei gleichen Befehlen. Während des Ladens wird nur _report 3_ abgefragt, kürzere Intervalle wirken daher als 5 Sekunden (0 = keine Abfrage während des Ladens). Liegt die letzte Abfrage noch keine 5 Sekunden zurück (z. B. durch die Abfrage im Standby), wird der Lauf auf die Restzeit verschoben, statt zu warten.
 
 - _[7]_: Darstellungen statt Variablenprofilen<br>
 Variablen erhalten statt der Variablenprofile eine Darstellung: mit Aktion _Aufzählung_ bzw. _Schieberegler_ (maximaler Ladestrom, maximale Ladeenergie), die verfügbare Überschussleistung _Werteingabe_, sonst _Wertanzeige_; ebenso die Variablen mit Standardprofilen (`~UnixTimestamp` als _Datum/Uhrzeit_, `~HTMLBox` als _Webinhalt_). Ist eine Aktion zeitweise nicht möglich, wird die Darstellung entsprechend nachgeführt.

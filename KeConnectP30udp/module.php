@@ -151,6 +151,7 @@ class KeConnectP30udp extends IPSModuleStrict
     private static $t_DIS_pause = 2 * 1000;	// The minimum waiting time after sending a disable command (e.g. ena 0) in msec
 
     private static $t_CMD_response = 5 * 1000;	// The maximum waiting time for a command response in msec
+    private static $t_CMD_tolerance = 250;		// ChargingUpdate: up to this remaining pause (msec) wait instead of rescheduling
 
     private static $t_X2_pause = 5 * 60;	// The minimum waiting time between two phase switches in sec
 
@@ -198,7 +199,7 @@ class KeConnectP30udp extends IPSModuleStrict
         $this->RegisterPropertyBoolean('with_surplus_control', false);
 
         $this->RegisterPropertyInteger('standby_update_interval', 300);
-        $this->RegisterPropertyInteger('charging_update_interval', 1);
+        $this->RegisterPropertyInteger('charging_update_interval', 5);
 
         $this->RegisterAttributeString('Product', '');
         $this->RegisterAttributeString('Firmware', '');
@@ -650,6 +651,10 @@ class KeConnectP30udp extends IPSModuleStrict
                     'minimum' => 0,
                     'caption' => 'Update interval while charging',
                 ],
+                [
+                    'type'    => 'Label',
+                    'caption' => 'The wallbox requires at least 5 seconds between identical commands; shorter intervals while charging act as 5 seconds',
+                ],
             ],
             'caption'  => 'Basic configuration',
             'expanded' => false,
@@ -935,16 +940,28 @@ class KeConnectP30udp extends IPSModuleStrict
         $this->MaintainTimer('StandbyUpdate', $msec);
     }
 
-    private function SetChargingUpdateInterval(): void
+    // Intervall während des Ladens: ChargingUpdate fragt nur "report 3" ab, die Wallbox verlangt zwischen gleichen
+    //   Befehlen $t_COM_pause – ein kürzeres Intervall würde den Thread nur mit Warten belegen
+    private function ChargingUpdateInterval(): int
     {
-        $chargingState = $this->GetValue('ChargingState');
-        if ($chargingState == self::$STATE_CHARGING) {
-            $sec = $this->ReadPropertyInteger('charging_update_interval');
-            $msec = $sec > 0 ? $sec * 1000 : 0;
-        } else {
-            $msec = 0;
+        $sec = $this->ReadPropertyInteger('charging_update_interval');
+        if ($sec <= 0) {
+            return 0;
         }
-        $this->MaintainTimer('ChargingUpdate', $msec);
+        return max($sec * 1000, self::$t_COM_pause);
+    }
+
+    private function SetChargingUpdateInterval(?int $msec = null): void
+    {
+        if (is_null($msec)) {
+            $chargingState = $this->GetValue('ChargingState');
+            $msec = $chargingState == self::$STATE_CHARGING ? $this->ChargingUpdateInterval() : 0;
+        }
+        // nur bei Änderung setzen – wird auch bei jedem Broadcast aufgerufen (beim Laden alle paar Sekunden), ein
+        //   erneutes Setzen soll den laufenden Timer nicht aufschieben
+        if ($this->GetTimerInterval('ChargingUpdate') != $msec) {
+            $this->MaintainTimer('ChargingUpdate', $msec);
+        }
     }
 
     public function ReceiveData(string $data): string
@@ -1084,6 +1101,33 @@ class KeConnectP30udp extends IPSModuleStrict
         return $ok ? $buf : false;
     }
 
+    // verbleibende Pause bis zum Befehl $cmd: gleicher Befehl wie zuvor $t_COM_pause, nach "ena 0" $t_DIS_pause,
+    //   sonst $t_UDP_pause (in msec, 0 = sofort)
+    private function CmdPauseRemaining(string $cmd, ?array $cmdData = null): int
+    {
+        if (is_null($cmdData)) {
+            $cmdData = @json_decode($this->ReadAttributeString('CmdData'), true);
+            if (is_array($cmdData) == false) {
+                return 0;
+            }
+        }
+        $last_mts = (float) $this->GetArrayElem($cmdData, 'last_mts', 0);
+        $last_cmd = $this->GetArrayElem($cmdData, 'last_cmd', '');
+
+        if ($last_cmd == $cmd) {
+            $pause_ms = self::$t_COM_pause;
+        } elseif ($last_cmd == 'ena 0') {
+            $pause_ms = self::$t_DIS_pause;
+        } else {
+            $pause_ms = self::$t_UDP_pause;
+        }
+        $ms = (int) round((microtime(true) - $last_mts) * 1000);
+        if ($ms >= 0 && $ms < $pause_ms) {
+            return $pause_ms - $ms;
+        }
+        return 0;
+    }
+
     private function ExecuteCmd(string $cmd)
     {
         $host = $this->ReadPropertyString('host');
@@ -1099,21 +1143,10 @@ class KeConnectP30udp extends IPSModuleStrict
         if (is_array($cmdData) == false) {
             $cmdData = [];
         }
-        $last_mts = (float) $this->GetArrayElem($cmdData, 'last_mts', 0);
-        $last_cmd = $this->GetArrayElem($cmdData, 'last_cmd', '');
 
-        // minimum distance to the previous command: same command 5s, after "ena 0" 2s, otherwise 100ms
-        if ($last_cmd == $cmd) {
-            $pause_ms = self::$t_COM_pause;
-        } elseif ($last_cmd == 'ena 0') {
-            $pause_ms = self::$t_DIS_pause;
-        } else {
-            $pause_ms = self::$t_UDP_pause;
-        }
-        $ms = (int) round((microtime(true) - $last_mts) * 1000);
-        if ($ms >= 0 && $ms < $pause_ms) {
-            $wait_ms = $pause_ms - $ms;
-            $this->SendDebug(__FUNCTION__, 'last command "' . $last_cmd . '" ' . $ms . 'ms ago => wait ' . $wait_ms . 'ms', 0);
+        $wait_ms = $this->CmdPauseRemaining($cmd, $cmdData);
+        if ($wait_ms > 0) {
+            $this->SendDebug(__FUNCTION__, 'last command "' . $this->GetArrayElem($cmdData, 'last_cmd', '') . '" too recent => wait ' . $wait_ms . 'ms', 0);
             IPS_Sleep($wait_ms);
         }
         $mts = microtime(true);
@@ -1341,7 +1374,7 @@ class KeConnectP30udp extends IPSModuleStrict
             $old_entries = json_decode((string) $old_s, true);
         }
         if ($old_entries != false) {
-            usort($old_entries, [__CLASS__, 'cmp_entries']);
+            usort($old_entries, [$this, 'cmp_entries']);
             $lastSessionID = $old_entries[0]['Session ID'];
         } else {
             $old_entries = [];
@@ -1495,7 +1528,7 @@ class KeConnectP30udp extends IPSModuleStrict
         }
 
         if ($new_entries != []) {
-            usort($new_entries, [__CLASS__, 'cmp_entries']);
+            usort($new_entries, [$this, 'cmp_entries']);
             $n = count($new_entries);
             $new_s = json_encode($new_entries);
         } else {
@@ -1572,11 +1605,23 @@ class KeConnectP30udp extends IPSModuleStrict
             return;
         }
 
+        // gleicher Befehl erst nach $t_COM_pause: statt im Thread zu warten, den Lauf auf die Restzeit verschieben
+        //   (z. B. wenn StandbyUpdate gerade "report 3" geschickt hat); kleine Reste wartet ExecuteCmd() ab
+        $wait_ms = $this->CmdPauseRemaining('report 3');
+        if ($wait_ms > self::$t_CMD_tolerance) {
+            $this->SendDebug(__FUNCTION__, 'last "report 3" too recent => retry in ' . $wait_ms . 'ms', 0);
+            $this->SetChargingUpdateInterval($wait_ms);
+            return;
+        }
+
         $buf = $this->ExecuteCmd('report 3');
         if ($buf !== false) {
             $this->DecodeReport($buf);
         }
         $this->EvalSurplusReady();
+
+        // nach einem verschobenen Lauf wieder das normale Intervall
+        $this->SetChargingUpdateInterval();
     }
 
     private function ExtractVersion(): false|string
