@@ -25,6 +25,7 @@ Anbindung einer Wallbox vom Typ KEBA KeContact P30 (bzw. einer baugleichen BMW W
 - Autorisierung von Ladevorgängen per RFID sowie Ausgabe von Texten auf dem Display
 - optional Speicherung und Darstellung der Lade-Historie, Energieverbrauch pro RFID
 - optional PV-Überschussladung und Phasenumschaltung über Ausgang X2
+- Überwachung der Erreichbarkeit der Wallbox (Instanz-Status, optional Meldung)
 
 ## 2. Voraussetzungen
 
@@ -125,6 +126,8 @@ Liefert die Lade-Historie gemäß den Einstellungen in der Instanz-Konfiguration
 |                                       |          |              | |
 | standby_update_interval               | integer  | 300          | Aktualisierungsintervall im Ruhezustand in Sekunden |
 | charging_update_interval              | integer  | 5            | Aktualisierungsintervall während des Ladens in Sekunden _[6]_ |
+| unreachable_threshold                 | integer  | 2            | Anzahl unbeantworteter Abfragen in Folge, ab der die Wallbox als nicht erreichbar gilt (0 = aus) _[8]_ |
+| log_unreachable                       | boolean  | true         | Meldung erzeugen, wenn die Wallbox nicht bzw. wieder erreichbar ist _[8]_ |
 |                                       |          |              | |
 | use_fields                            | string   |              | Liste der zusätzlich anzulegenden Variablen |
 | log_no_parent                         | boolean  | true         | Meldung erzeugen, wenn das Gateway (UDP-Client) inaktiv ist (Panel _Protokollierung und Debug_) |
@@ -156,6 +159,9 @@ die Wallbox verlangt mindestens 5 Sekunden zwischen zwei gleichen Befehlen. Wäh
 Variablen erhalten statt der Variablenprofile eine Darstellung: mit Aktion _Aufzählung_ bzw. _Schieberegler_ (maximaler Ladestrom, maximale Ladeenergie), die verfügbare Überschussleistung _Werteingabe_, sonst _Wertanzeige_; ebenso die Variablen mit Standardprofilen (`~UnixTimestamp` als _Datum/Uhrzeit_, `~HTMLBox` als _Webinhalt_). Ist eine Aktion zeitweise nicht möglich, wird die Darstellung entsprechend nachgeführt.
 Der _Fehlercode_ zeigt bekannte Codes als Text (wie _Fehlertext_), sonst „Fehler \<Zahl\>“ (dezimal; das Variablenprofil zeigt den Code hexadezimal).
 Bei Darstellungen legt das Modul keine Variablenprofile an; vorhandene bleiben erhalten und lassen sich im Experten-Bereich mit „Nicht mehr benutzte Variablenprofile löschen“ entfernen (nur Profile, die keine Variable mehr verwendet; Verwendung z. B. in Skripten wird nicht geprüft).
+
+- _[8]_: Erreichbarkeit der Wallbox<br>
+bleiben so viele Abfragen in Folge unbeantwortet (je 5 Sekunden Wartezeit), wechselt die Instanz in den Status _Instanz ist inaktiv (Wallbox nicht erreichbar)_ und es wird (abschaltbar) eine Warnung protokolliert. Solange die Wallbox nicht erreichbar ist, fragt das Modul im Standby-Intervall nur noch _report 1_ ab, die Abfrage während des Ladens ruht und _Bereit für Überschussladung_ ist aus; die übrigen Variablen behalten den letzten Wert (siehe _Letzte Aktualisierung_). Befehle aus Aktionen und Funktionen werden weiterhin gesendet. Die erste Antwort bzw. die erste Statusmeldung der Wallbox hebt den Zustand wieder auf. Mit 0 wird die Erreichbarkeit nicht überwacht (Verhalten wie bis Version 2.0.2).
 
 Modul-Informationen und Ressourcenverbrauch stehen im Panel _Protokollierung und Debug_.
 Voreinstellung: bei einer neu angelegten Instanz Darstellungen, bei bestehenden Instanzen weiterhin Variablenprofile. Eine eigene Darstellung bzw. ein eigenes Profil an einer Variable hat Vorrang.

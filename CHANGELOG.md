@@ -1,5 +1,13 @@
 # Versions-Historie
 
+- 2.1 @ 30.12.2026 17:33
+  - Neu: Überwachung der Erreichbarkeit der Wallbox – nach einer einstellbaren Anzahl unbeantworteter Abfragen in Folge (Voreinstellung 2, 0 = aus) Instanz-Status _Wallbox nicht erreichbar_, optional Meldung im Log; solange nur noch _report 1_ im Standby-Intervall, keine Abfrage während des Ladens, _Bereit für Überschussladung_ aus
+  - Fix: beim Update wurde unnötig verlangt, die Eigenschaft _verfügbare Variablen_ anzupassen (bei Instanzen, die in der Liste noch die Beschreibung gespeichert hatten)
+  - interne Änderungen
+    - Übersetzungen: doppelte Einträge entfernt
+  - update submodule CommonStubs
+    - Hinweis beim Update: „Schaltfläche“ statt „Taste“
+
 - 2.0.2 @ 29.12.2026 14:46
   - Fix: Aktualisierung während des Ladens – Intervalle unter 5 Sekunden wirken als 5 Sekunden (Mindestabstand der Wallbox zwischen gleichen Befehlen); bisher wartete jeder Lauf die restliche Zeit ab und belegte dabei einen Thread. Ist die letzte Abfrage zu kurz her, wird der Lauf verschoben statt zu warten. Vorgabe für neue Instanzen 5 Sekunden
   - interne Änderungen

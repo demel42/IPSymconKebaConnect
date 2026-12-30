@@ -201,6 +201,9 @@ class KeConnectP30udp extends IPSModuleStrict
         $this->RegisterPropertyInteger('standby_update_interval', 300);
         $this->RegisterPropertyInteger('charging_update_interval', 5);
 
+        $this->RegisterPropertyInteger('unreachable_threshold', 2);
+        $this->RegisterPropertyBoolean('log_unreachable', true);
+
         $this->RegisterAttributeString('Product', '');
         $this->RegisterAttributeString('Firmware', '');
 
@@ -270,26 +273,21 @@ class KeConnectP30udp extends IPSModuleStrict
     {
         $r = [];
 
-        $old_val = $this->ReadPropertyString('use_fields');
+        // nur Ident und 'use' vergleichen – ältere Stände enthalten zusätzlich die (nicht mehr gespeicherte) Beschreibung
         $use_fields = $this->GetUseFields();
+        $old_fields = [];
+        foreach ($use_fields as $field) {
+            $old_fields[(string) $this->GetArrayElem($field, 'ident', '')] = (bool) $this->GetArrayElem($field, 'use', false);
+        }
         $new_fields = [];
         foreach (self::$optionalVariables as $var) {
             $ident = $var['Ident'];
-            $use = false;
-            foreach ($use_fields as $field) {
-                if ($ident == $this->GetArrayElem($field, 'ident', '')) {
-                    $use = (bool) $this->GetArrayElem($field, 'use', false);
-                    break;
-                }
-            }
-            $new_fields[] = [
-                'ident' => $ident,
-                'use'   => $use,
-            ];
+            $new_fields[$ident] = $old_fields[$ident] ?? false;
         }
-        $new_val = json_encode($new_fields);
+        ksort($old_fields);
+        ksort($new_fields);
 
-        if ($new_val != $old_val) {
+        if ($new_fields !== $old_fields) {
             $field = $this->Translate('available variables');
             $r[] = $this->TranslateFormat('Adjust property "{$field}"', ['{$field}' => $field]);
         }
@@ -534,6 +532,7 @@ class KeConnectP30udp extends IPSModuleStrict
             return;
         }
 
+        $this->SetBuffer('FailCount', '0');
         $this->MaintainStatus(IS_ACTIVE);
 
         if (IPS_GetKernelRunlevel() == KR_READY) {
@@ -654,6 +653,17 @@ class KeConnectP30udp extends IPSModuleStrict
                 [
                     'type'    => 'Label',
                     'caption' => 'The wallbox requires at least 5 seconds between identical commands; shorter intervals while charging act as 5 seconds',
+                ],
+                [
+                    'type'    => 'NumberSpinner',
+                    'name'    => 'unreachable_threshold',
+                    'minimum' => 0,
+                    'caption' => 'Unanswered requests until the wallbox is considered unreachable (0 = off)',
+                ],
+                [
+                    'type'    => 'CheckBox',
+                    'name'    => 'log_unreachable',
+                    'caption' => 'Generate message when the wallbox is unreachable or reachable again',
                 ],
             ],
             'caption'  => 'Basic configuration',
@@ -957,6 +967,10 @@ class KeConnectP30udp extends IPSModuleStrict
             $chargingState = $this->GetValue('ChargingState');
             $msec = $chargingState == self::$STATE_CHARGING ? $this->ChargingUpdateInterval() : 0;
         }
+        // Wallbox nicht erreichbar: keine Abfragen während des Ladens, StandbyUpdate prüft weiter die Erreichbarkeit
+        if ($this->GetStatus() == self::$IS_NOSERVICE) {
+            $msec = 0;
+        }
         // nur bei Änderung setzen – wird auch bei jedem Broadcast aufgerufen (beim Laden alle paar Sekunden), ein
         //   erneutes Setzen soll den laufenden Timer nicht aufschieben
         if ($this->GetTimerInterval('ChargingUpdate') != $msec) {
@@ -973,7 +987,7 @@ class KeConnectP30udp extends IPSModuleStrict
             return '';
         }
 
-        if ($this->GetStatus() != IS_ACTIVE) {
+        if ($this->CheckStatus() == self::$STATUS_INVALID) {
             $this->SendDebug(__FUNCTION__, 'instance is not active => ignore', 0);
             return '';
         }
@@ -995,6 +1009,7 @@ class KeConnectP30udp extends IPSModuleStrict
         }
 
         $this->SendDebug(__FUNCTION__, 'got broadcast', 0);
+        $this->MaintainReachability(true);
         $this->DecodeBroadcast($buffer);
 
         return '';
@@ -1163,7 +1178,45 @@ class KeConnectP30udp extends IPSModuleStrict
         $cmdData['last_cmd'] = $cmd;
         $this->WriteAttributeString('CmdData', json_encode($cmdData));
 
+        $this->MaintainReachability($buf !== false);
+
         return $buf;
+    }
+
+    // Erreichbarkeit der Wallbox: nach 'unreachable_threshold' unbeantworteten Befehlen in Folge Status IS_NOSERVICE
+    //   (0 = keine Überwachung); jede Antwort und jeder Broadcast setzt den Zähler zurück und hebt den Status auf
+    private function MaintainReachability(bool $ok): void
+    {
+        $log_unreachable = $this->ReadPropertyBoolean('log_unreachable');
+
+        if ($ok) {
+            if ($this->GetBuffer('FailCount') != '0') {
+                $this->SetBuffer('FailCount', '0');
+            }
+            if ($this->GetStatus() == self::$IS_NOSERVICE) {
+                $this->SendDebug(__FUNCTION__, 'wallbox is reachable again', 0);
+                $this->MaintainStatus(IS_ACTIVE);
+                if ($log_unreachable) {
+                    $this->LogMessage($this->Translate('Wallbox is reachable again'), KL_MESSAGE);
+                }
+                $this->SetChargingUpdateInterval();
+            }
+            return;
+        }
+
+        $failCount = (int) $this->GetBuffer('FailCount') + 1;
+        $this->SetBuffer('FailCount', (string) $failCount);
+        $threshold = $this->ReadPropertyInteger('unreachable_threshold');
+        $this->SendDebug(__FUNCTION__, 'no response from wallbox, count=' . $failCount . ', threshold=' . $threshold, 0);
+        if ($threshold > 0 && $failCount >= $threshold && $this->GetStatus() == IS_ACTIVE) {
+            $this->SendDebug(__FUNCTION__, 'wallbox is not reachable', 0);
+            $this->MaintainStatus(self::$IS_NOSERVICE);
+            if ($log_unreachable) {
+                $this->LogMessage($this->Translate('Wallbox is not reachable'), KL_WARNING);
+            }
+            $this->SetChargingUpdateInterval();
+            $this->EvalSurplusReady();
+        }
     }
 
     public function StandbyUpdate(): void
@@ -1189,6 +1242,12 @@ class KeConnectP30udp extends IPSModuleStrict
             $buf = $this->ExecuteCmd($cmd);
             if ($buf !== false) {
                 $this->DecodeReport($buf);
+            }
+            // Wallbox nicht erreichbar: nur "report 1" als Lebenszeichen, die übrigen Abfragen entfallen
+            if ($this->GetStatus() == self::$IS_NOSERVICE) {
+                $this->SendDebug(__FUNCTION__, 'wallbox is not reachable => skip further requests', 0);
+                $this->SetStandbyUpdateInterval();
+                return;
             }
         }
 
@@ -1605,6 +1664,12 @@ class KeConnectP30udp extends IPSModuleStrict
             return;
         }
 
+        if ($this->GetStatus() == self::$IS_NOSERVICE) {
+            $this->SendDebug(__FUNCTION__, 'wallbox is not reachable => skip', 0);
+            $this->MaintainTimer('ChargingUpdate', 0);
+            return;
+        }
+
         // gleicher Befehl erst nach $t_COM_pause: statt im Thread zu warten, den Lauf auf die Restzeit verschieben
         //   (z. B. wenn StandbyUpdate gerade "report 3" geschickt hat); kleine Reste wartet ExecuteCmd() ab
         $wait_ms = $this->CmdPauseRemaining('report 3');
@@ -1617,6 +1682,9 @@ class KeConnectP30udp extends IPSModuleStrict
         $buf = $this->ExecuteCmd('report 3');
         if ($buf !== false) {
             $this->DecodeReport($buf);
+        }
+        if ($this->GetStatus() == self::$IS_NOSERVICE) {
+            return;
         }
         $this->EvalSurplusReady();
 
@@ -2352,6 +2420,12 @@ class KeConnectP30udp extends IPSModuleStrict
         }
         $surplusReady = false;
         $operationMode = $this->GetValue('OperationMode');
+        // Wallbox nicht erreichbar: nicht bereit für Überschussladen
+        if ($this->GetStatus() == self::$IS_NOSERVICE) {
+            $this->SetValue('SurplusReady', false);
+            $this->SendDebug(__FUNCTION__, 'wallbox is not reachable => surplusReady=false', 0);
+            return false;
+        }
         if ($operationMode == self::$OPERATING_MODE_SURPLUS) {
             $chargingState = $this->GetValue('ChargingState');
             switch ($chargingState) {

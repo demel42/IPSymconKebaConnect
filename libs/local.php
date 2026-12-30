@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 trait KebaConnectLocalLib
 {
+    public static $IS_NOSERVICE = IS_EBASE + 10;
+
     private function GetFormStatus()
     {
         $formStatus = $this->GetCommonFormStatus();
+
+        $formStatus[] = ['code' => self::$IS_NOSERVICE, 'icon' => 'error', 'caption' => 'Instance is inactive (wallbox not reachable)'];
 
         return $formStatus;
     }
@@ -20,6 +24,9 @@ trait KebaConnectLocalLib
         switch ($this->GetStatus()) {
             case IS_ACTIVE:
                 $class = self::$STATUS_VALID;
+                break;
+            case self::$IS_NOSERVICE:
+                $class = self::$STATUS_RETRYABLE;
                 break;
             default:
                 $class = self::$STATUS_INVALID;
