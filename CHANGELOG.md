@@ -1,5 +1,10 @@
 # Versions-Historie
 
+- 2.1.1 @ 01.01.2027 13:36
+  - update submodule CommonStubs
+    - nur noch IPSModuleStrict
+    - Fix: Maskierung in Debug-Ausgaben
+
 - 2.1 @ 30.12.2026 17:33
   - Neu: Überwachung der Erreichbarkeit der Wallbox – nach einer einstellbaren Anzahl unbeantworteter Abfragen in Folge (Voreinstellung 2, 0 = aus) Instanz-Status _Wallbox nicht erreichbar_, optional Meldung im Log; solange nur noch _report 1_ im Standby-Intervall, keine Abfrage während des Ladens, _Bereit für Überschussladung_ aus
   - Fix: beim Update wurde unnötig verlangt, die Eigenschaft _verfügbare Variablen_ anzupassen (bei Instanzen, die in der Liste noch die Beschreibung gespeichert hatten)
